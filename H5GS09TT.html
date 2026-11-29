@@ -25,7 +25,12 @@ studySound.preload='metadata';
 let studySegment=null,studyPlayButton=null,studySoundStatus=null;
 let studyAudioRequest=0;
 let studyFrame=0;
+let studyTtsActive=false;
 function studyStop(){
+ if(studyTtsActive){
+  studyTtsActive=false;
+  window.speechSynthesis.cancel();
+ }
  studyAudioRequest++;
  cancelAnimationFrame(studyFrame);
  studyFrame=0;
@@ -169,7 +174,7 @@ function fit(){
 }try{document.documentElement.style.background=document.body.style.background='#eef1e6 url("'+PACKED.assets[0]+'") center center / cover no-repeat fixed'}catch(_){}
 addEventListener('resize',fit);fit();
 function bind(doc,selector,fn){doc.querySelectorAll(selector).forEach(el=>{el.style.cursor='pointer';el.setAttribute('tabindex','0');el.onclick=e=>{e.preventDefault();fn(e,el)};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}}})}
-function show(name){screen=name;frame.onload=()=>wire(frame.contentDocument,name);frame.srcdoc=ORIGINAL.pages[name]}
+function show(name){if(studyTtsActive)studyStop();screen=name;frame.onload=()=>wire(frame.contentDocument,name);frame.srcdoc=ORIGINAL.pages[name]}
 function play(){sound.play().catch(()=>{})}
 
 // Đáp án chính thức đề mẫu HSK 3.0 cấp 5 (hsk30_hsk5_respuestas.pdf). Vị trí i = câu i+1.
@@ -421,6 +426,25 @@ function wire(d,name){
   loadQuestion(d);
  }
 }
+function studySpeak(segment){
+ const synth=window.speechSynthesis;
+ if(!synth || !window.SpeechSynthesisUtterance)return;
+ sound.pause();
+ const voices=synth.getVoices().filter(voice=>/^zh(?:[-_]|$)/i.test(voice.lang));
+ const voice=voices.find(voice=>/^zh[-_]CN$/i.test(voice.lang))||voices[0];
+ const utterance=new SpeechSynthesisUtterance(
+  segment.lines.map(line=>line.zh.trim()).filter(Boolean).join('\n')
+ );
+ utterance.lang=voice?.lang||'zh-CN';
+ if(voice)utterance.voice=voice;
+ utterance.rate=0.95;
+ const request=++studyAudioRequest;
+ utterance.onend=utterance.onerror=()=>{
+  if(request===studyAudioRequest)studyTtsActive=false;
+ };
+ studyTtsActive=true;
+ synth.speak(utterance);
+}
 function loadQuestion(d,playSelected=false){
  studyStop();studySegment=null;studyPlayButton=null;studySoundStatus=null;
  const q=ORIGINAL.questions[questionIndex],inner=d.querySelector('#frmContent');
@@ -429,6 +453,8 @@ function loadQuestion(d,playSelected=false){
   if(segment && Number.isFinite(segment.start) && Number.isFinite(segment.end)){
    studySegment=segment;
    studyPlay();
+  }else if(segment){
+   studySpeak(segment);
   }
  }
  inner.onload=()=>{
