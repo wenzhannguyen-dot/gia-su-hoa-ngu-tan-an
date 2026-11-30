@@ -21,6 +21,21 @@
         mod: 'động từ năng nguyện', num: 'số từ', prep: 'giới từ', pref: 'tiền tố'
     };
 
+    // Labels for HSK2–HSK3 entries whose lesson data leaves the category blank.
+    const missingTypes = new Map([
+        ['不好意思', 'cụm từ'],
+        ['为什么', 'cụm từ nghi vấn'],
+        ['有意思', 'cụm từ'],
+        ['没意思', 'cụm từ'],
+        ['感兴趣', 'cụm từ'],
+        ['哈哈', 'thán từ'],
+        ['常用', 'tính từ'],
+        ['只能', 'cụm động từ'],
+        ['不同', 'tính từ'],
+        ['怎么办', 'cụm từ nghi vấn'],
+        ['常见', 'tính từ']
+    ]);
+
     function enhanceCard(card) {
         if (!card.matches?.('.vocab-card')) return;
         const word = card.querySelector('.vocab-chinese').textContent.trim();
@@ -43,7 +58,7 @@
         }
         const meaning = info.querySelector('.vocab-meaning');
         const label = info.querySelector('.vocab-pos') || make('div', 'vocab-pos');
-        const rawType = item?.pos || label.textContent.trim() || item?.category || '';
+        const rawType = item?.pos || label.textContent.trim() || item?.category || missingTypes.get(word) || '';
         const type = isProper ? partsOfSpeech.proper
             : partsOfSpeech[rawType.trim().replace(/\.$/, '')] ?? rawType;
         if (type) {
