@@ -105,7 +105,12 @@
         close.type = 'button';
         const writers = make('div', 'vocab-stroke-writers');
         header.append(label, close);
-        dialog.append(header, writers);
+        const panel = make('div', 'vocab-stroke-panel');
+        panel.append(header, writers);
+        dialog.append(panel);
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog) dialog.close();
+        });
         close.addEventListener('click', () => dialog.close());
         dialog.addEventListener('close', () => {
             dialog.remove();
