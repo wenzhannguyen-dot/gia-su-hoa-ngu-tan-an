@@ -11,20 +11,58 @@
         return element;
     };
 
+    const partsOfSpeech = {
+        phr: 'cụm từ', pron: 'đại từ', adj: 'tính từ', n: 'danh từ',
+        suf: 'hậu tố', v: 'động từ', proper: 'danh từ riêng', adv: 'phó từ',
+        part: 'trợ từ', int: 'thán từ', m: 'lượng từ', conj: 'liên từ',
+        mod: 'động từ năng nguyện', num: 'số từ', prep: 'giới từ', pref: 'tiền tố'
+    };
+
     function enhanceCard(card) {
         if (!card.matches?.('.vocab-card')) return;
         const word = card.querySelector('.vocab-chinese').textContent.trim();
+        const info = card.querySelector('.vocab-content');
+        const number = card.querySelector('.vocab-number').textContent.trim();
+        const items = typeof vocabulary !== 'undefined' && Array.isArray(vocabulary) ? vocabulary :
+            typeof vocabData !== 'undefined' && Array.isArray(vocabData) ? vocabData : [];
+        const item = items.find(entry =>
+            String(entry.displayId ?? entry.id ?? entry.num) === number &&
+            (entry.chinese ?? entry.zh) === word
+        ) || items.find(entry => (entry.chinese ?? entry.zh) === word);
+        for (const badge of info.querySelectorAll('span')) {
+            if (/^(?:课文\s*\d+|专有名词)$/.test(badge.textContent.trim())) {
+                if (badge.parentElement.childElementCount === 1 && badge.parentElement.parentElement === info) {
+                    badge.parentElement.remove();
+                } else {
+                    badge.remove();
+                }
+            }
+        }
+        const meaning = info.querySelector('.vocab-meaning');
+        const label = info.querySelector('.vocab-pos');
+        const type = partsOfSpeech[item?.category] ?? item?.pos;
+        if (label && meaning) meaning.after(label);
+        else if (type && meaning) meaning.after(make('div', 'vocab-pos', type));
         const stroke = make('button', 'anim-btn vocab-stroke-button');
         stroke.type = 'button';
         stroke.title = 'Xem nét chữ';
         stroke.setAttribute('aria-label', 'Xem nét chữ: ' + word);
         stroke.append(make('i', 'bi bi-brush'));
-        card.append(stroke);
+        const actions = make('div', 'vocab-card-actions');
+        const listen = card.querySelector('.audio-btn');
+        if (listen) {
+            if (!listen.hasAttribute('aria-label')) listen.setAttribute('aria-label', 'Nghe ' + word);
+            actions.append(listen);
+        }
+        actions.append(stroke);
+        card.append(actions);
 
         let example = card.querySelector('.vocab-example');
         let row;
         if (example) {
-            const sentence = example.querySelector('[lang="zh-CN"]').textContent.trim().replace(/^"(.*)"$/s, '$1');
+            const chinese = example.querySelector('[lang="zh-CN"]');
+            const sentence = chinese.textContent.trim().replace(/^"(.*)"$/s, '$1');
+            chinese.textContent = sentence;
             row = Object.hasOwn(exampleData, sentence) ? exampleData[sentence] : null;
         } else {
             const id = card.querySelector('.vocab-number').textContent.trim();
