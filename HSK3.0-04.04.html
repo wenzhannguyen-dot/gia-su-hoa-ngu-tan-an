@@ -1058,11 +1058,10 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
             audio.currentTime = segment.start;
             audio.playbackRate = typeof audioSpeed !== 'undefined' ? audioSpeed : 1;
             const promise = audio.play();
-            if (promise && typeof promise.then === 'function') promise.then(function () { armVocabStop(audio, segment.start, segment.end, token); }).catch(function () {});
+            if (promise && typeof promise.then === 'function') promise.then(function () { armVocabStop(audio, segment.start, segment.end, token); }).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
             else armVocabStop(audio, segment.start, segment.end, token);
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
         return true;
     }
 
@@ -1102,11 +1101,10 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
             audio.currentTime = config.start;
             audio.playbackRate = typeof audioSpeed !== 'undefined' ? audioSpeed : 1;
             const promise = audio.play();
-            if (promise && typeof promise.then === 'function') promise.then(function () { armCourseStop(audio, config.start, config.end, token); }).catch(function () {});
+            if (promise && typeof promise.then === 'function') promise.then(function () { armCourseStop(audio, config.start, config.end, token); }).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
             else armCourseStop(audio, config.start, config.end, token);
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
         return true;
     }
 

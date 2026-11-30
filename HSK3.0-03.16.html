@@ -655,6 +655,8 @@ html.lesson-access-locked .lesson-access-dialog{visibility:visible}
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
   'use strict';
+  // Mobile playback must not depend on muted preroll or asynchronous unmute.
+  if (navigator.maxTouchPoints > 0 || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)) return;
   var PRE = 0.3;
   var proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
   var desc = proto && Object.getOwnPropertyDescriptor(proto, 'currentTime');
@@ -1935,11 +1937,11 @@ function playCourseSegment(start, end) {
     a.playbackRate = audioSpeed;
     const begin = () => {
         a.currentTime = Math.max(0, start);
-        const p = a.play(); if (p && p.catch) p.catch(() => {});
+        const p = a.play(); if (p && p.catch) p.catch(err => { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
         const ms = Math.max(50, ((end-start) / Math.max(audioSpeed,0.1)) * 1000 + 120);
         courseAudioTimer = setTimeout(() => { a.pause(); courseAudioTimer = null; }, ms);
     };
-    if (a.readyState >= 1) begin(); else a.addEventListener('loadedmetadata', begin, {once:true});
+    begin();
 }
 function playDialogueLine(textId, index) { const seg = TEXT_AUDIO[textId] && TEXT_AUDIO[textId][index]; if (seg) playCourseSegment(seg[0], seg[1]); }
 function playVocab(id) { const seg = VOCAB_AUDIO[String(id)]; if (seg) playCourseSegment(seg[0], seg[1]); }
@@ -2008,11 +2010,10 @@ window.setAudioSpeed = function(v) { _officialOldSetAudioSpeed(v); if (courseAud
                 preciseFrame = requestAnimationFrame(check);
             };
             const promise = audio.play();
-            if (promise && typeof promise.then === 'function') promise.then(arm).catch(function () {});
+            if (promise && typeof promise.then === 'function') promise.then(arm).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
             else arm();
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
     }
 
     if (typeof _playCourseRange === 'function') {

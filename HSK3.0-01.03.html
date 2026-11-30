@@ -294,6 +294,8 @@ html.lesson-access-locked .lesson-access-dialog{visibility:visible}
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
   'use strict';
+  // Mobile playback must not depend on muted preroll or asynchronous unmute.
+  if (navigator.maxTouchPoints > 0 || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)) return;
   var PRE = 0.3;
   var proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
   var desc = proto && Object.getOwnPropertyDescriptor(proto, 'currentTime');
@@ -1035,10 +1037,9 @@ body,.content-body{background:#FFF3F2!important}
             audio.currentTime = start;
             audio.playbackRate = audioSpeed;
             const p = audio.play();
-            if (p !== undefined) p.catch(() => {});
+            if (p !== undefined) p.catch(err => { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
         };
-        if (audio.readyState >= 1) startPlayback();
-        else audio.addEventListener('loadedmetadata', startPlayback, { once: true });
+        startPlayback();
     }
 
     function _playNextQueue() {
@@ -1494,11 +1495,10 @@ body,.content-body{background:#FFF3F2!important}
                 preciseFrame = requestAnimationFrame(check);
             };
             const promise = audio.play();
-            if (promise && typeof promise.then === 'function') promise.then(arm).catch(function () {});
+            if (promise && typeof promise.then === 'function') promise.then(arm).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
             else arm();
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
     }
 
     _playCourseRange = function (start, end, sourceBtn) {

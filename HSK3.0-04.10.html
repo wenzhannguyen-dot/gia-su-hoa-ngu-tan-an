@@ -725,6 +725,8 @@ img, video, canvas, svg { max-width: 100%; height: auto; }
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
   'use strict';
+  // Mobile playback must not depend on muted preroll or asynchronous unmute.
+  if (navigator.maxTouchPoints > 0 || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)) return;
   var PRE = 0.3;
   var proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
   var desc = proto && Object.getOwnPropertyDescriptor(proto, 'currentTime');
@@ -1138,15 +1140,13 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
                 if (token !== vocabToken) return;
                 audio.playbackRate = typeof audioSpeed !== 'undefined' ? audioSpeed : 1;
                 const promise = audio.play();
-                if (promise && typeof promise.then === 'function') promise.then(function () { armVocabStop(audio, segment.start, segment.end, token); }).catch(function () {});
+                if (promise && typeof promise.then === 'function') promise.then(function () { armVocabStop(audio, segment.start, segment.end, token); }).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
                 else armVocabStop(audio, segment.start, segment.end, token);
             };
             // Chờ tua xong rồi mới phát để không mất đầu âm ở lần bấm đầu
-            if (audio.seeking) audio.addEventListener('seeked', startPlay, { once: true });
-            else startPlay();
+            startPlay();
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
         return true;
     }
 
@@ -1188,15 +1188,13 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
                 if (token !== courseToken) return;
                 audio.playbackRate = typeof audioSpeed !== 'undefined' ? audioSpeed : 1;
                 const promise = audio.play();
-                if (promise && typeof promise.then === 'function') promise.then(function () { armCourseStop(audio, config.start, config.end, token); }).catch(function () {});
+                if (promise && typeof promise.then === 'function') promise.then(function () { armCourseStop(audio, config.start, config.end, token); }).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
                 else armCourseStop(audio, config.start, config.end, token);
             };
             // Chờ tua xong rồi mới phát để không mất đầu âm ở lần bấm đầu
-            if (audio.seeking) audio.addEventListener('seeked', startPlay, { once: true });
-            else startPlay();
+            startPlay();
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
         return true;
     }
 

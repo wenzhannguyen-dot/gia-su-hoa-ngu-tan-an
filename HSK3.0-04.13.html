@@ -709,6 +709,8 @@ img, video, canvas, svg { max-width: 100%; height: auto; }
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
   'use strict';
+  // Mobile playback must not depend on muted preroll or asynchronous unmute.
+  if (navigator.maxTouchPoints > 0 || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)) return;
   var PRE = 0.3;
   var proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
   var desc = proto && Object.getOwnPropertyDescriptor(proto, 'currentTime');
@@ -946,7 +948,7 @@ function stopSegment() { segPending = null; if(segTimer){ clearInterval(segTimer
 function speakTTS(text) { if(!('speechSynthesis' in window))return alert('Trình duyệt này chưa hỗ trợ đọc văn bản.'); speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=audioSpeed; currentUtterance=u; speechSynthesis.speak(u); }
 function initSegAudio() {
   const au = new Audio(); au.preload = 'auto';
-  au.addEventListener('loadedmetadata', () => { const p = segPending; segPending = null; if(p) p.go(); });
+  // MP3 playback is initiated synchronously by playSegment.
   au.addEventListener('error', () => { if(segIdx < AUDIO_CANDIDATES.length - 1) { segIdx++; au.src = AUDIO_CANDIDATES[segIdx]; au.load(); } else { segFailed = true; const p = segPending; segPending = null; if(p) p.fallback(); } });
   au.src = AUDIO_CANDIDATES[0]; segAudio = au;
 }
@@ -957,11 +959,11 @@ function playSegment(text, key) {
   const au = segAudio;
   const go = () => {
     au.currentTime = seg[0]; au.playbackRate = audioSpeed;
-    const p = au.play(); if(p && p.catch) p.catch(err => { if(!err || err.name !== 'NotAllowedError') speakTTS(text); });
+    const p = au.play(); if(p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; if (err && err.name === 'NotAllowedError') { console.warn("HSK MP3 playback:", err); return; } speakTTS(text); });
     if(segTimer) clearInterval(segTimer);
     segTimer = setInterval(() => { if(au.currentTime >= seg[1] || au.ended) stopSegment(); }, 25);
   };
-  if(au.readyState >= 1) go(); else segPending = { go: go, fallback: () => speakTTS(text) };
+  go();
 }
 function speak(text, key) {
   stopSegment(); if('speechSynthesis' in window) speechSynthesis.cancel();

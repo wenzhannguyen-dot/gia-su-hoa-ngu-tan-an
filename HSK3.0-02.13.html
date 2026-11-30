@@ -272,13 +272,12 @@ html.lesson-access-locked .lesson-access-dialog{visibility:visible}
             audio.playbackRate = typeof audioSpeed !== 'undefined' ? audioSpeed : 1;
             const promise = audio.play();
             if (promise && typeof promise.then === 'function') {
-                promise.then(function () { armPreciseStop(audio, segment.start, segment.end); }).catch(function () {});
+                promise.then(function () { armPreciseStop(audio, segment.start, segment.end); }).catch(function (err) { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); });
             } else {
                 armPreciseStop(audio, segment.start, segment.end);
             }
         };
-        if (audio.readyState >= 1) begin();
-        else audio.addEventListener('loadedmetadata', begin, { once: true });
+        begin();
         return true;
     }
 
@@ -291,6 +290,8 @@ html.lesson-access-locked .lesson-access-dialog{visibility:visible}
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
   'use strict';
+  // Mobile playback must not depend on muted preroll or asynchronous unmute.
+  if (navigator.maxTouchPoints > 0 || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)) return;
   var PRE = 0.3;
   var proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
   var desc = proto && Object.getOwnPropertyDescriptor(proto, 'currentTime');
@@ -918,7 +919,7 @@ body,.content-body{background:#FFFBE6!important}
     function _getAudio() { if (!_audioEl) { _audioEl = new Audio(); _audioEl.onended = _playNextQueue; _audioEl.onerror = _playNextQueue; } return _audioEl; }
     function _getCourseAudio() { if (!_courseAudioEl) { _courseAudioEl = new Audio(COURSE_AUDIO_FILE); _courseAudioEl.preload = 'auto'; _courseAudioEl.addEventListener('timeupdate', () => { if (!_courseRange) return; const { start, end, bar } = _courseRange; if (bar) { const pct = Math.max(0, Math.min(100, ((_courseAudioEl.currentTime - start) / (end - start)) * 100)); bar.style.width = pct + '%'; } if (_courseAudioEl.currentTime >= end - 0.03) { _courseAudioEl.pause(); if (bar) bar.style.width = '100%'; _courseRange = null; } }); } return _courseAudioEl; }
     function _stopCourseAudio() { if (_courseAudioEl) _courseAudioEl.pause(); _courseRange = null; }
-    function _playCourseRange(start, end, sourceBtn) { if (_audioEl) { _audioEl.pause(); _audioEl.src = ''; } if ('speechSynthesis' in window) speechSynthesis.cancel(); _ttsQueue = []; const audio = _getCourseAudio(); const bar = sourceBtn && sourceBtn.closest('.audio-player') ? sourceBtn.closest('.audio-player').querySelector('.audio-progress-bar') : null; document.querySelectorAll('.audio-progress-bar').forEach(b => { if (b !== bar) b.style.width = '0%'; }); if (bar) bar.style.width = '0%'; _courseRange = { start, end, bar }; const startPlayback = () => { audio.currentTime = start; audio.playbackRate = audioSpeed; const p = audio.play(); if (p !== undefined) p.catch(() => {}); }; if (audio.readyState >= 1) startPlayback(); else audio.addEventListener('loadedmetadata', startPlayback, { once: true }); }
+    function _playCourseRange(start, end, sourceBtn) { if (_audioEl) { _audioEl.pause(); _audioEl.src = ''; } if ('speechSynthesis' in window) speechSynthesis.cancel(); _ttsQueue = []; const audio = _getCourseAudio(); const bar = sourceBtn && sourceBtn.closest('.audio-player') ? sourceBtn.closest('.audio-player').querySelector('.audio-progress-bar') : null; document.querySelectorAll('.audio-progress-bar').forEach(b => { if (b !== bar) b.style.width = '0%'; }); if (bar) bar.style.width = '0%'; _courseRange = { start, end, bar }; const startPlayback = () => { audio.currentTime = start; audio.playbackRate = audioSpeed; const p = audio.play(); if (p !== undefined) p.catch(err => { if (err && err.name !== "AbortError") console.warn("HSK MP3 playback:", err); }); }; startPlayback(); }
     function playDialogueLine(textId, lineIndex) { const item = COURSE_AUDIO[textId]; if (!item || !item.lines[lineIndex]) return; const [start, end] = item.lines[lineIndex]; _playCourseRange(start, end, null); }
     function _playNextQueue() { if (_ttsQueue.length > 0) { const next = _ttsQueue.shift(); setTimeout(() => _playOne(next), 350); } }
     function _playOne(text) { const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=zh-CN&q=' + encodeURIComponent(text); const audio = _getAudio(); audio.src = url; audio.playbackRate = audioSpeed; const p = audio.play(); if (p !== undefined) p.catch(() => _speakWithSynthesis(text, _playNextQueue)); }
