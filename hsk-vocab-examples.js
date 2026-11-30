@@ -22,7 +22,11 @@
         if (!card.matches?.('.vocab-card')) return;
         const word = card.querySelector('.vocab-chinese').textContent.trim();
         const info = card.querySelector('.vocab-content');
-        const number = card.querySelector('.vocab-number').textContent.trim();
+        const numberBadge = card.querySelector('.vocab-number');
+        const number = numberBadge.textContent.trim();
+        if (/^专\d+$/.test(number)) {
+            numberBadge.classList.add('vocab-number-proper');
+        }
         const items = typeof vocabulary !== 'undefined' && Array.isArray(vocabulary) ? vocabulary :
             typeof vocabData !== 'undefined' && Array.isArray(vocabData) ? vocabData : [];
         const item = items.find(entry =>

@@ -773,8 +773,8 @@ body,.content-body{background:#FFF3F2!important}
                         <button class="vocab-tab active" onclick="filterVocab('all', this)">Tất cả · 23</button>
                         <button class="vocab-tab" onclick="filterVocab('text1', this)">课文1 · 1–3</button>
                         <button class="vocab-tab" onclick="filterVocab('text2', this)">课文2 · 4–12</button>
-                        <button class="vocab-tab" onclick="filterVocab('text3', this)">课文3 · 13–22</button>
-                        <button class="vocab-tab" onclick="filterVocab('proper', this)">专有名词 · 专1</button>
+                        <button class="vocab-tab" onclick="filterVocab('text3', this)">课文3 · 13–22 · 专1</button>
+                        
                     </div>
                     
 <div class="vocab-grid hide-vocab-examples" id="vocab-grid"></div>
@@ -1149,11 +1149,16 @@ body,.content-body{background:#FFF3F2!important}
     "pinyin": "Xī'ān Fàndiàn",
     "meaning": "Nhà hàng Tây An",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "text3",
     "displayId": "专1",
     "example": "我还想去西安饭店。"
   }
 ];
+    const vocabularyInLessonOrder = [...vocabulary].sort((first, second) => {
+        const lessonOrder = Number(first.lesson.slice(-1)) - Number(second.lesson.slice(-1));
+        const properOrder = Number(first.category === 'proper') - Number(second.category === 'proper');
+        return lessonOrder || properOrder;
+    });
 
     const writers = {};
     let currentSection = 0;
@@ -1377,9 +1382,9 @@ body,.content-body{background:#FFF3F2!important}
         Object.keys(writers).forEach(id => { try { writers[id]?.cancelAnimation(); } catch(e) {} delete writers[id]; });
         grid.innerHTML = '';
         const lessonLabels = { text1: '课文 1', text2: '课文 2', text3: '课文 3', proper: '专有名词' };
-        const filtered = filter === 'all' ? vocabulary
+        const filtered = filter === 'all' ? vocabularyInLessonOrder
             : filter === 'proper' ? vocabulary.filter(v => v.category === 'proper')
-            : filter.startsWith('text') ? vocabulary.filter(v => v.lesson === filter && v.category !== 'proper')
+            : filter.startsWith('text') ? vocabulary.filter(v => v.lesson === filter)
             : vocabulary.filter(v => v.category === filter && v.category !== 'proper');
         filtered.forEach(item => {
             const card = document.createElement('div');

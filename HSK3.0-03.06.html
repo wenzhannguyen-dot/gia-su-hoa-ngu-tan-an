@@ -908,8 +908,8 @@ body,.content-body{background:#FFF1EB!important}
                         <button class="vocab-tab" onclick="filterVocab('lesson1', this)">课文1 · 1–4</button>
                         <button class="vocab-tab" onclick="filterVocab('lesson2', this)">课文2 · 5–12</button>
                         <button class="vocab-tab" onclick="filterVocab('lesson3', this)">课文3 · 13–21</button>
-                        <button class="vocab-tab" onclick="filterVocab('lesson4', this)">课文4 · 22–26</button>
-                        <button class="vocab-tab" onclick="filterVocab('proper', this)">专有名词 · 专1</button>
+                        <button class="vocab-tab" onclick="filterVocab('lesson4', this)">课文4 · 22–26 · 专1</button>
+                        
                     </div>
                     
 <div class="vocab-grid hide-vocab-examples" id="vocab-grid"></div>
@@ -1393,11 +1393,16 @@ body,.content-body{background:#FFF1EB!important}
     "pinyin": "Běijīng Nán Zhàn",
     "meaning": "Ga Nam Bắc Kinh",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "lesson4",
     "example": "我是从北京南站坐高铁去的上海。",
     "displayId": "专1"
   }
 ];
+    const vocabularyInLessonOrder = [...vocabulary].sort((first, second) => {
+        const lessonOrder = Number(first.lesson.slice(-1)) - Number(second.lesson.slice(-1));
+        const properOrder = Number(first.category === 'proper') - Number(second.category === 'proper');
+        return lessonOrder || properOrder;
+    });
 
     const writers = {};
     let currentSection = 0;
@@ -1590,7 +1595,7 @@ body,.content-body{background:#FFF1EB!important}
         });
         grid.innerHTML = '';
         const lessonLabels = { lesson1: '课文 1', lesson2: '课文 2', lesson3: '课文 3', lesson4: '课文 4' };
-        const filtered = (filter === 'all') ? vocabulary
+        const filtered = (filter === 'all') ? vocabularyInLessonOrder
             : filter.startsWith('lesson') ? vocabulary.filter(v => v.lesson === filter)
             : vocabulary.filter(v => String(v.category).split(/\s+/).includes(filter));
         filtered.forEach(item => {

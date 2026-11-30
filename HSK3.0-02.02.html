@@ -548,11 +548,11 @@ body,.content-body{background:#FFFBE6!important}
                 <div class="vocab-container">
                     <div class="vocab-tabs">
                         <button class="vocab-tab active" onclick="filterVocab('all', this)">Tất cả · 17</button>
-                        <button class="vocab-tab" onclick="filterVocab('text1', this)">课文1 · 1–6</button>
+                        <button class="vocab-tab" onclick="filterVocab('text1', this)">课文1 · 1–6 · 专1</button>
                         <button class="vocab-tab" onclick="filterVocab('text2', this)">课文2 · 7–13</button>
                         <button class="vocab-tab" onclick="filterVocab('text3', this)">课文3 · 14–15</button>
                         <button class="vocab-tab" onclick="filterVocab('text4', this)">课文4 · 16</button>
-                        <button class="vocab-tab" onclick="filterVocab('proper', this)">专有名词 · 专1</button>
+                        
                     </div>
                     
 <div class="vocab-grid hide-vocab-examples" id="vocab-grid"></div>
@@ -947,11 +947,16 @@ body,.content-body{background:#FFFBE6!important}
     "pinyin": "Běijīng Dàxué",
     "meaning": "Đại học Bắc Kinh",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "text1",
     "example": "北京大学很大",
     "displayId": "专1"
   }
 ];
+    const vocabularyInLessonOrder = [...vocabulary].sort((first, second) => {
+        const lessonOrder = Number(first.lesson.slice(-1)) - Number(second.lesson.slice(-1));
+        const properOrder = Number(first.category === 'proper') - Number(second.category === 'proper');
+        return lessonOrder || properOrder;
+    });
 
     const writers = {};
     let strokesInitialized = false;
@@ -1188,7 +1193,7 @@ body,.content-body{background:#FFFBE6!important}
         });
         grid.innerHTML = '';
         const lessonLabels = { text1: '课文 1', text2: '课文 2', text3: '课文 3', text4: '课文 4' };
-        const filtered = filter === 'all' ? vocabulary
+        const filtered = filter === 'all' ? vocabularyInLessonOrder
             : filter.startsWith('text') ? vocabulary.filter(v => v.lesson === filter)
             : vocabulary.filter(v => v.category === filter);
         filtered.forEach(item => {

@@ -883,9 +883,9 @@ body,.content-body{background:#FFF3F2!important}
                     <div class="vocab-tabs">
                         <button class="vocab-tab active" onclick="filterVocab('all', this)">Tất cả · 28</button>
                         <button class="vocab-tab" onclick="filterVocab('text1', this)">课文1 · 1–7</button>
-                        <button class="vocab-tab" onclick="filterVocab('text2', this)">课文2 · 8–15</button>
+                        <button class="vocab-tab" onclick="filterVocab('text2', this)">课文2 · 8–15 · 专1–2</button>
                         <button class="vocab-tab" onclick="filterVocab('text3', this)">课文3 · 16–26</button>
-                        <button class="vocab-tab" onclick="filterVocab('proper', this)">专有名词 · 专1–专2</button>
+                        
                     </div>
                     
 <div class="vocab-grid hide-vocab-examples" id="vocab-grid"></div>
@@ -1338,7 +1338,7 @@ body,.content-body{background:#FFF3F2!important}
     "pinyin": "Hànyǔ",
     "meaning": "Tiếng Hán",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "text2",
     "example": "你们会说汉语了"
   },
   {
@@ -1348,10 +1348,15 @@ body,.content-body{background:#FFF3F2!important}
     "pinyin": "Hànzì",
     "meaning": "Chữ Hán",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "text2",
     "example": "你们都会写哪些汉字"
   }
 ];
+    const vocabularyInLessonOrder = [...vocabulary].sort((first, second) => {
+        const lessonOrder = Number(first.lesson.slice(-1)) - Number(second.lesson.slice(-1));
+        const properOrder = Number(first.category === 'proper') - Number(second.category === 'proper');
+        return lessonOrder || properOrder;
+    });
 
     // Dữ liệu các câu sắp xếp - Từ được xáo trộn không theo thứ tự đáp án
     const arrangeData = {
@@ -1730,9 +1735,9 @@ body,.content-body{background:#FFF3F2!important}
         Object.keys(writers).forEach(id => { try { writers[id]?.cancelAnimation(); } catch(e) {} delete writers[id]; });
         grid.innerHTML = '';
         const lessonLabels = { text1: '课文 1', text2: '课文 2', text3: '课文 3', proper: '专有名词' };
-        const filtered = filter === 'all' ? vocabulary
+        const filtered = filter === 'all' ? vocabularyInLessonOrder
             : filter === 'proper' ? vocabulary.filter(v => v.category === 'proper')
-            : vocabulary.filter(v => v.lesson === filter && v.category !== 'proper');
+            : vocabulary.filter(v => v.lesson === filter);
         
         filtered.forEach(item => {
             const card = document.createElement('div');

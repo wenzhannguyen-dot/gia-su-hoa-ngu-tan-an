@@ -905,11 +905,11 @@ body,.content-body{background:#FFF3F2!important}
             <div id="vocabulary" class="section-content">
                 <div class="vocab-container">
                     <div class="vocab-tabs">
-                        <button class="vocab-tab active" onclick="filterVocab('all', this)">Tất cả · 13</button>
-                        <button class="vocab-tab" onclick="filterVocab('text1', this)">课文1 · 1</button>
-                        <button class="vocab-tab" onclick="filterVocab('text2', this)">课文2 · 2–8</button>
-                        <button class="vocab-tab" onclick="filterVocab('text3', this)">课文3 · 9–12</button>
-                        <button class="vocab-tab" onclick="filterVocab('proper', this)">专有名词 · 专1</button>
+                        <button class="vocab-tab active" data-vocab-filter="all" onclick="filterVocab('all', this)">Tất cả · 13</button>
+                        <button class="vocab-tab" data-vocab-filter="text1" onclick="filterVocab('text1', this)">课文1 · 1 · 专1</button>
+                        <button class="vocab-tab" data-vocab-filter="text2" onclick="filterVocab('text2', this)">课文2 · 2–8</button>
+                        <button class="vocab-tab" data-vocab-filter="text3" onclick="filterVocab('text3', this)">课文3 · 9–12</button>
+                        
                     </div>
                     
 <div class="vocab-grid hide-vocab-examples" id="vocab-grid"></div>
@@ -1191,10 +1191,15 @@ body,.content-body{background:#FFF3F2!important}
     "pinyin": "Wáng lǎoshī",
     "meaning": "Cô Vương",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "text1",
     "example": "王老师，您好！"
   }
 ];
+    const vocabularyInLessonOrder = [...vocabulary].sort((first, second) => {
+        const lessonOrder = Number(first.lesson.slice(-1)) - Number(second.lesson.slice(-1));
+        const properOrder = Number(first.category === 'proper') - Number(second.category === 'proper');
+        return lessonOrder || properOrder;
+    });
 
     const writers = {};
     let currentSection = 0;
@@ -1416,14 +1421,8 @@ body,.content-body{background:#FFF3F2!important}
             setTimeout(() => {
                 const currentFilter = document.querySelector('.vocab-tab.active');
                 if (currentFilter) {
-                    const filterText = currentFilter.textContent;
-                    const filterType = filterText.includes('Tất cả') ? 'all' :
-                                      filterText.includes('Động từ') ? 'v' :
-                                      filterText.includes('Danh từ') ? 'n' :
-                                      filterText.includes('课文 1') ? 'text1' :
-                                      filterText.includes('课文 2') ? 'text2' :
-                                      filterText.includes('课文 3') ? 'text3' : 'all';
-                    const filtered = filterType === 'all' ? vocabulary
+                    const filterType = currentFilter.dataset.vocabFilter;
+                    const filtered = filterType === 'all' ? vocabularyInLessonOrder
                         : filterType.startsWith('text') ? vocabulary.filter(v => v.lesson === filterType)
                         : vocabulary.filter(v => v.category === filterType);
                     if (!strokesInitialized) {
@@ -1449,9 +1448,9 @@ body,.content-body{background:#FFF3F2!important}
         const grid = document.getElementById('vocab-grid');
         grid.innerHTML = '';
         const lessonLabels = { text1: '课文 1', text2: '课文 2', text3: '课文 3', proper: '专有名词' };
-        const filtered = filter === 'all' ? vocabulary
+        const filtered = filter === 'all' ? vocabularyInLessonOrder
             : filter === 'proper' ? vocabulary.filter(v => v.category === 'proper')
-            : filter.startsWith('text') ? vocabulary.filter(v => v.lesson === filter && v.category !== 'proper')
+            : filter.startsWith('text') ? vocabulary.filter(v => v.lesson === filter)
             : vocabulary.filter(v => v.category === filter && v.category !== 'proper');
         filtered.forEach(item => {
             const card = document.createElement('div');

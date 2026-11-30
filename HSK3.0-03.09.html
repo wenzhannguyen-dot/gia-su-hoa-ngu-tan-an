@@ -717,8 +717,8 @@ body,.content-body{background:#FFF1EB!important}
                         <button class="vocab-tab" onclick="filterVocab('lesson1', this)">课文1 · 1–11</button>
                         <button class="vocab-tab" onclick="filterVocab('lesson2', this)">课文2 · 12–14</button>
                         <button class="vocab-tab" onclick="filterVocab('lesson3', this)">课文3 · 15–21</button>
-                        <button class="vocab-tab" onclick="filterVocab('lesson4', this)">课文4 · 22–26</button>
-                        <button class="vocab-tab" onclick="filterVocab('proper', this)">专有名词 · 专1–专2</button>
+                        <button class="vocab-tab" onclick="filterVocab('lesson4', this)">课文4 · 22–26 · 专1–2</button>
+                        
                     </div>
                     
 <div class="vocab-grid hide-vocab-examples" id="vocab-grid"></div>
@@ -1190,7 +1190,7 @@ body,.content-body{background:#FFF1EB!important}
     "pinyin": "Àoyùnhuì",
     "meaning": "Thế vận hội (Olympic)",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "lesson4",
     "example": "奥运会是世界上影响最大的体育比赛。",
     "displayId": "专1"
   },
@@ -1200,11 +1200,16 @@ body,.content-body{background:#FFF1EB!important}
     "pinyin": "Liú Chángchūn",
     "meaning": "Lưu Trường Xuân",
     "category": "proper",
-    "lesson": "proper",
+    "lesson": "lesson4",
     "example": "中国运动员刘长春",
     "displayId": "专2"
   }
 ];
+    const vocabularyInLessonOrder = [...vocabulary].sort((first, second) => {
+        const lessonOrder = Number(first.lesson.slice(-1)) - Number(second.lesson.slice(-1));
+        const properOrder = Number(first.category === 'proper') - Number(second.category === 'proper');
+        return lessonOrder || properOrder;
+    });
 
     const writers = {};
     let currentSection = 0;
@@ -1379,7 +1384,7 @@ body,.content-body{background:#FFF1EB!important}
         });
         grid.innerHTML = '';
         const lessonLabels = { lesson1: '课文 1', lesson2: '课文 2', lesson3: '课文 3', lesson4: '课文 4' };
-        const filtered = (filter === 'all') ? vocabulary
+        const filtered = (filter === 'all') ? vocabularyInLessonOrder
             : filter.startsWith('lesson') ? vocabulary.filter(v => v.lesson === filter)
             : vocabulary.filter(v => String(v.category).split('/').includes(filter));
         filtered.forEach(item => {
