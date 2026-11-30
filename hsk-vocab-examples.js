@@ -3,6 +3,9 @@
     const grid = document.getElementById('vocab-grid');
     if (!toggle || !grid) return;
 
+    const vocabularySection = grid.closest('#vocabulary');
+    const properCards = new Map();
+    let properGrid;
     const exampleData = JSON.parse(document.getElementById('vocab-example-data').textContent);
     const make = (tag, className, text = '') => {
         const element = document.createElement(tag);
@@ -24,29 +27,31 @@
         const info = card.querySelector('.vocab-content');
         const numberBadge = card.querySelector('.vocab-number');
         const number = numberBadge.textContent.trim();
-        if (/^专\d+$/.test(number)) {
-            numberBadge.classList.add('vocab-number-proper');
+        const matchedItem = itemsByNumber.get(number);
+        const item = (matchedItem?.chinese ?? matchedItem?.zh) === word
+            ? matchedItem : itemsByWord.get(word);
+        const isProper = item?.category === 'proper' || /^[专專]\d+$/.test(number);
+        if (isProper && properCards.has(number)) {
+            card.remove();
+            return;
         }
-        const items = typeof vocabulary !== 'undefined' && Array.isArray(vocabulary) ? vocabulary :
-            typeof vocabData !== 'undefined' && Array.isArray(vocabData) ? vocabData : [];
-        const item = items.find(entry =>
-            String(entry.displayId ?? entry.id ?? entry.num) === number &&
-            (entry.chinese ?? entry.zh) === word
-        ) || items.find(entry => (entry.chinese ?? entry.zh) === word);
-        for (const badge of info.querySelectorAll('span')) {
-            if (/^(?:课文\s*\d+|专有名词)$/.test(badge.textContent.trim())) {
-                if (badge.parentElement.childElementCount === 1 && badge.parentElement.parentElement === info) {
-                    badge.parentElement.remove();
-                } else {
-                    badge.remove();
-                }
+        for (const badge of info.querySelectorAll('div > span:only-child')) {
+            if (badge.parentElement.parentElement === info &&
+                /^(?:[课課]文\s*\d+|[专專]有名[词詞]|undefined)$/.test(badge.textContent.trim())) {
+                badge.parentElement.remove();
             }
         }
         const meaning = info.querySelector('.vocab-meaning');
-        const label = info.querySelector('.vocab-pos');
-        const type = partsOfSpeech[item?.category] ?? item?.pos;
-        if (label && meaning) meaning.after(label);
-        else if (type && meaning) meaning.after(make('div', 'vocab-pos', type));
+        const label = info.querySelector('.vocab-pos') || make('div', 'vocab-pos');
+        const rawType = item?.pos || label.textContent.trim() || item?.category || '';
+        const type = isProper ? partsOfSpeech.proper
+            : partsOfSpeech[rawType.trim().replace(/\.$/, '')] ?? rawType;
+        if (type) {
+            label.textContent = type;
+            meaning.after(label);
+        } else {
+            label.remove();
+        }
         const stroke = make('button', 'anim-btn vocab-stroke-button');
         stroke.type = 'button';
         stroke.title = 'Xem nét chữ';
@@ -61,43 +66,87 @@
         actions.append(stroke);
         card.append(actions);
 
-        let example = card.querySelector('.vocab-example');
-        let row;
-        if (example) {
-            const chinese = example.querySelector('[lang="zh-CN"]');
-            const sentence = chinese.textContent.trim().replace(/^"(.*)"$/s, '$1');
-            chinese.textContent = sentence;
-            row = Object.hasOwn(exampleData, sentence) ? exampleData[sentence] : null;
-        } else {
-            const id = card.querySelector('.vocab-number').textContent.trim();
-            row = Object.hasOwn(exampleData, id) ? exampleData[id] : null;
-            if (!row) return;
-            const sentence = row[0];
-            row = row.slice(1);
-            example = make('div', 'vocab-example');
-            const audio = make('button', 'vocab-example-audio');
-            audio.type = 'button';
-            audio.title = 'Nghe câu ví dụ';
-            const chinese = make('span', '', sentence);
-            chinese.lang = 'zh-CN';
-            audio.append(make('i', 'bi bi-volume-up'), chinese);
-            example.append(audio);
-            card.querySelector('.vocab-content').append(example);
+        if (isProper) {
+            const lesson = item?.lesson?.match(/\d+$/)?.[0];
+            if (lesson) label.after(make('div', 'vocab-note', 'Xuất hiện trong bài khóa ' + lesson));
+            numberBadge.remove();
+            card.querySelector('.vocab-example')?.remove();
+            if (!properGrid) {
+                const section = make('div', 'proper-nouns');
+                properGrid = make('div', 'vocab-grid');
+                section.append(make('h3', '', '专有名词 · Danh từ riêng'), properGrid);
+                grid.after(section);
+            }
+            properCards.set(number, card);
+            properGrid.append(card);
+            return;
         }
+
+        const example = card.querySelector('.vocab-example') || make('div', 'vocab-example');
+        const existingSentence = example.querySelector('[lang="zh-CN"]')?.textContent.trim();
+        const entry = Object.hasOwn(exampleData, number) ? exampleData[number] : null;
+        const sentence = existingSentence?.replace(/^"(.*)"$/s, '$1') ?? entry?.[0];
+        if (!sentence) return;
+        const row = existingSentence
+            ? (Object.hasOwn(exampleData, sentence) ? exampleData[sentence] : null)
+            : entry.slice(1);
+        const audio = make('button', 'vocab-example-audio');
+        audio.type = 'button';
+        audio.title = 'Nghe câu ví dụ';
+        const icon = make('span', 'line-audio-btn');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.append(make('i', 'bi bi-volume-up'));
+        const chinese = make('span', '', sentence);
+        chinese.lang = 'zh-CN';
+        audio.append(icon, chinese);
+        const line = make('div', 'example-chinese');
+        line.append(audio);
+        example.replaceChildren(line);
         if (row) example.append(
             make('div', 'vocab-example-pinyin', row[0]),
             make('div', 'vocab-example-vietnamese', row[1])
         );
+        info.append(example);
     }
 
-    Array.from(grid.children).forEach(enhanceCard);
+    const items = typeof vocabulary !== 'undefined' && Array.isArray(vocabulary) ? vocabulary :
+        typeof vocabData !== 'undefined' && Array.isArray(vocabData) ? vocabData : [];
+    const itemsByNumber = new Map(items.map(item => [String(item.displayId ?? item.id ?? item.num), item]));
+    const itemsByWord = new Map(items.map(item => [item.chinese ?? item.zh, item]));
+
+    for (const tab of vocabularySection.querySelectorAll('.vocab-tab')) {
+        const match = tab.textContent.match(/^(Tất cả) · \d+$/);
+        if (match && items.length) {
+            tab.textContent = match[1] + ' · ' + items.filter(item => item.category !== 'proper').length;
+        } else if (/ · [专專]\d/.test(tab.textContent)) {
+            tab.textContent = tab.textContent.replace(/ · [专專]\d+(?:[–-]\d+)?/g, '');
+        }
+    }
+
+    function enhanceCards(cards) {
+        for (const card of cards) {
+            if (!card.matches?.('.vocab-card')) continue;
+            if (!vocabularySection.hasAttribute('data-vocab-layout')) {
+                const listen = getComputedStyle(card.querySelector('.audio-btn'));
+                const border = getComputedStyle(card).borderTopColor;
+                vocabularySection.style.setProperty('--vocab-accent', border);
+                vocabularySection.style.setProperty('--vocab-ink', listen.color);
+                vocabularySection.style.setProperty('--vocab-soft', listen.backgroundColor);
+                vocabularySection.setAttribute('data-vocab-layout', '');
+            }
+            enhanceCard(card);
+        }
+    }
+
+    enhanceCards(Array.from(grid.children));
+
     new MutationObserver(records => {
         for (const record of records) {
-            for (const node of record.addedNodes) enhanceCard(node);
+            enhanceCards(record.addedNodes);
         }
     }).observe(grid, { childList: true });
 
-    grid.addEventListener('click', event => {
+    vocabularySection.addEventListener('click', event => {
         const button = event.target.closest('.vocab-stroke-button');
         if (!button) return;
         event.stopPropagation();
@@ -120,7 +169,7 @@
             dialog.remove();
             button.focus();
         }, { once: true });
-        grid.append(dialog);
+        vocabularySection.append(dialog);
         dialog.showModal();
 
         for (const character of [...word].filter(value => /\p{Script=Han}/u.test(value))) {
@@ -148,6 +197,7 @@
         }
     }, true);
 
+    toggle.setAttribute('aria-pressed', String(!grid.classList.contains('hide-vocab-examples')));
     toggle.addEventListener('click', () => {
         const visible = !grid.classList.toggle('hide-vocab-examples');
         toggle.setAttribute('aria-pressed', String(visible));

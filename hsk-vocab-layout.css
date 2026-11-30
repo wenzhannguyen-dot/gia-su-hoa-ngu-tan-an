@@ -1,27 +1,27 @@
-#vocabulary > .vocab-container { padding: 20px; }
-#vocabulary .vocab-tabs { gap: 8px; margin-bottom: 18px; border-bottom-color: #e7e7e7; }
-#vocabulary .vocab-tab { padding: 8px 14px; border: 1px solid transparent; border-radius: 999px; }
-#vocabulary .vocab-tab.active { font-weight: 700; }
+#vocabulary > .vocab-container { min-width: 0; max-width: 100%; padding: 20px; border-radius: 8px; }
+#vocabulary .vocab-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid #e7e7e7; }
+#vocabulary .vocab-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid transparent; border-radius: 999px; background: #f2f2f2; }
+#vocabulary[data-vocab-layout] .vocab-tab.active { color: #1b1b1b; border-color: var(--vocab-accent); background: var(--vocab-accent); font-weight: 700; }
+#vocabulary[data-vocab-layout] .vocab-tab:not(.active):hover { color: var(--vocab-ink); border-color: var(--vocab-accent); background: var(--vocab-soft); }
 #vocabulary .vocab-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 16px; }
-#vocabulary .vocab-card { min-width: 0; padding: 17px; gap: 14px; border-radius: 10px; }
+#vocabulary .vocab-card { min-width: 0; align-items: center; padding: 17px; gap: 14px; border-radius: 10px; }
 #vocabulary .vocab-card:hover { transform: none; box-shadow: none; }
-#vocabulary .vocab-info { min-width: 0; gap: 13px; }
+#vocabulary .vocab-info { min-width: 0; align-items: center; gap: 13px; }
 #vocabulary .vocab-content { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-#vocabulary .vocab-number { min-width: 40px; width: 40px; height: 40px; box-shadow: none; }
+#vocabulary .vocab-number { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; color: #1b1b1b; box-shadow: none; }
 #vocabulary .vocab-chinese { font: 30px "KaiTi", "Microsoft YaHei", sans-serif; letter-spacing: normal; margin-bottom: 0; }
 #vocabulary .vocab-pinyin, #vocabulary .vocab-meaning { font-size: 18px; margin: 3px 0 0; }
 #vocabulary .vocab-meaning { font-weight: 700; }
-#vocabulary .vocab-example { font-size: 15px; line-height: 1.55; font-style: normal; }
+#vocabulary .vocab-example { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ccc; font-size: 15px; line-height: 1.55; font-style: normal; }
 
 @media (max-width: 768px) {
     #vocabulary > .vocab-container { padding: 13px; }
-    #vocabulary .vocab-tabs { gap: 5px; }
-    #vocabulary .vocab-tab { padding: 7px 10px; font-size: 12px; }
     #vocabulary .vocab-grid { grid-template-columns: 1fr; }
     #vocabulary .vocab-card { display: block; }
     #vocabulary .vocab-info { align-items: flex-start; }
     #vocabulary .vocab-chinese { font-size: clamp(25px, 8vw, 30px); }
-    #vocabulary .vocab-animation { margin: 13px auto 0; }
+    #vocabulary .vocab-tab { min-height: 44px; }
+    #vocabulary .vocab-card-actions { margin-top: 13px; justify-content: center; }
 }
 
 #vocabulary .hide-vocab-examples .vocab-example,
@@ -30,7 +30,6 @@
 #vocabulary .vocab-card .replay-btn,
 body.hide-pinyin #vocabulary .vocab-example-pinyin,
 body.hide-vietnamese #vocabulary .vocab-example-vietnamese { display: none; }
-#vocabulary .vocab-stroke-button { float: right; flex-shrink: 0; }
 #vocabulary .vocab-stroke-dialog {
     position: fixed;
     inset: 0;
@@ -59,7 +58,6 @@ body.hide-vietnamese #vocabulary .vocab-example-vietnamese { display: none; }
 #vocabulary .vocab-stroke-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 #vocabulary .vocab-stroke-writers { display: flex; flex-wrap: wrap; gap: 8px; }
 #vocabulary .vocab-stroke-cell { display: grid; width: 76px; height: 76px; place-items: center; font-size: 32px; }
-#vocabulary .vocab-example-audio { display: inline-flex; align-items: baseline; gap: 6px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 
 @media (max-width: 768px) {
     .main-container:has(#vocabulary.active) > .sidebar-left {
@@ -122,3 +120,65 @@ body.hide-vietnamese #vocabulary .vocab-example-vietnamese { display: none; }
 #vocabulary .vocab-card-actions > .anim-btn { width: 30px; height: 30px; flex: 0 0 30px; }
 
 #vocabulary .vocab-number.vocab-number-proper { font-size: 14px; background: var(--orange, #ef6c00); color: #1b1b1b; }
+
+
+#vocabulary[data-vocab-layout] .vocab-number { background: var(--vocab-accent); }
+#vocabulary .vocab-pos {
+    margin: 5px 0 0;
+    padding: 2px 7px;
+    display: inline-block;
+    color: var(--vocab-ink);
+    border: 1px solid var(--vocab-accent);
+    border-radius: 999px;
+    background: var(--vocab-soft);
+    font-size: 11px;
+}
+#vocabulary .vocab-card-actions :is(.audio-btn, .anim-btn) {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--vocab-ink);
+    background: var(--vocab-soft);
+    box-shadow: none;
+    transform: none;
+    font-size: 14px;
+}
+#vocabulary .vocab-card-actions .audio-btn { width: 38px; height: 38px; flex: 0 0 38px; }
+#vocabulary .vocab-card-actions .anim-btn { width: 30px; height: 30px; flex: 0 0 30px; }
+#vocabulary .vocab-example .example-chinese { margin-bottom: 5px; font-size: 19px; }
+#vocabulary .vocab-example-pinyin { color: var(--vocab-ink); font-size: 17px; margin-bottom: 5px; }
+#vocabulary .vocab-example-vietnamese { color: #555; }
+#vocab-grid .vocab-example .vocab-example-audio {
+    display: inline;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+#vocabulary .vocab-example .line-audio-btn {
+    width: 26px;
+    height: 26px;
+    margin-right: 8px;
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    color: var(--vocab-ink);
+    border-radius: 50%;
+    background: var(--vocab-soft);
+    font-size: 14px;
+    line-height: 1;
+}
+#vocabulary .vocab-card-actions :is(.audio-btn, .anim-btn):hover,
+#vocabulary .vocab-example-audio:hover .line-audio-btn {
+    color: #1b1b1b;
+    background: var(--vocab-accent);
+}
+#vocabulary .proper-nouns { margin-top: 22px; }
+#vocabulary .proper-nouns h3 { margin: 0 0 12px; font-size: 18px; }
+#vocabulary .proper-nouns .vocab-note { margin-top: 6px; font-size: 13px; opacity: .75; }
