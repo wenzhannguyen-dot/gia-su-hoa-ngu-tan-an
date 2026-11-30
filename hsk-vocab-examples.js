@@ -1,5 +1,5 @@
 (() => {
-    const toggle = document.getElementById('vocab-examples-toggle');
+    const toggle = document.getElementById('btn-examples');
     const grid = document.getElementById('vocab-grid');
     if (!toggle || !grid) return;
 
