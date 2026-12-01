@@ -948,15 +948,14 @@ function toggleBodyClass(cls,btnId) { document.body.classList.toggle(cls); const
 const AUDIO_SRC = 'HSK3.0-04.12.mp3';
 const AUDIO_SEG = {"v1":[51.29,52.17],"v2":[54.66,55.54],"v3":[57.88,59.03],"v4":[61.52,62.85],"v5":[65.57,66.43],"v6":[69.27,70.07],"v7":[72.38,73.5],"v8":[76.02,76.95],"v9":[79.08,80.35],"v10":[82.75,83.5],"v11":[131.43,132.57],"v12":[134.9,135.6],"v13":[137.9,138.88],"v14":[141.06,142.06],"v15":[143.99,144.72],"v16":[147.05,147.72],"v17":[149.79,150.73],"v18":[153.15,154.18],"v19":[156.56,157.87],"v20":[160.24,161.21],"v21":[220.62,221.47],"v22":[223.95,224.63],"v23":[226.71,227.84],"v24":[230.4,231.7],"v25":[234.0,235.09],"v26":[237.7,238.51],"v27":[240.91,241.9],"v28":[244.29,245.63],"v29":[248.05,248.99],"v30":[251.45,252.58],"v31":[255.02,255.96],"v32":[258.52,259.13],"v33":[338.75,339.42],"v34":[341.74,342.75],"v35":[345.13,346.12],"v36":[348.8,349.8],"v37":[352.47,353.56],"v38":[355.99,357.36],"v39":[359.91,361.28],"v40":[363.39,364.15],"v41":[366.43,367.48],"v42":[369.69,370.96],"v43":[373.37,374.32],"t1p2":[1.04,4.02],"t1p3":[4.63,9.88],"t1p4":[10.71,22.56],"t1p5":[23.65,34.4],"t1p6":[35.31,39.37],"t1p7":[40.48,48.98],"t2p2":[86.55,88.74],"t2p3":[89.55,97.0],"t2p4":[97.93,99.97],"t2p5":[100.66,109.6],"t2p6":[110.45,114.36],"t2p7":[115.34,123.51],"t2p8":[124.12,127.07],"t2p9":[127.62,128.84],"t3p1_1":[164.72,190.35],"t3p1_2":[191.04,218.81],"t4p1_1":[262.6,275.65],"t4p1_2":[276.34,302.3],"t4p1_3":[303.29,336.36],"e1":[1.04,4.02],"e2":[4.63,5.95],"e3":[6.87,9.88],"e5":[14.98,18.01],"e6":[36.58,39.37],"e7":[43.72,46.01],"e8":[46.19,47.88],"e9":[46.19,48.98],"e10":[48.05,48.98],"e11":[89.55,91.36],"e12":[91.98,95.36],"e13":[91.98,95.36],"e14":[101.47,104.59],"e15":[104.81,107.48],"e16":[104.81,107.48],"e17":[107.93,109.6],"e18":[111.83,114.36],"e19":[118.75,123.51],"e20":[120.11,123.51],"e21":[164.72,167.29],"e22":[167.65,170.82],"e23":[177.89,179.93],"e24":[174.31,177.21],"e25":[174.31,177.21],"e26":[180.37,186.05],"e27":[186.54,190.35],"e28":[186.54,190.35],"e29":[196.54,200.25],"e30":[200.47,203.62],"e31":[204.26,207.66],"e32":[213.0,214.99],"e33":[264.06,268.34],"e34":[269.09,271.9],"e35":[330.11,332.93],"e36":[272.1,275.65],"e37":[272.1,275.65],"e38":[295.97,299.21],"e39":[295.97,299.21],"e40":[303.29,304.48],"e41":[304.8,306.93],"e42":[318.48,319.79],"e43":[320.29,323.07],"text1":[1.04,48.98],"text2":[86.55,128.84],"text3":[164.72,218.81],"text4":[262.6,336.36]};
 const AUDIO_CANDIDATES = (function(){ let b=''; try { b = decodeURIComponent((location.pathname.split('/').pop()||'').replace(/\.html?$/i,'')); } catch(e) {} const l=[]; if(b) l.push(b+'.mp3'); l.push('HSK3.0-04.12.mp3','HSK3_0-04_12.mp3'); return l.filter((x,i)=>l.indexOf(x)===i); })();
-let segAudio = null, segTimer = null, segIdx = 0, segPending = null, segFailed = false;
-function stopSegment() { segPending = null; if(segTimer){ clearInterval(segTimer); segTimer = null; } if(segAudio){ try { segAudio.pause(); } catch(e) {} } }
-function speakTTS(text) { if(!('speechSynthesis' in window))return alert('Trình duyệt này chưa hỗ trợ đọc văn bản.'); speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=audioSpeed; currentUtterance=u; speechSynthesis.speak(u); }
-function initSegAudio() {
-  const au = new Audio(); au.preload = 'auto';
-  // MP3 playback is initiated synchronously by playSegment.
-  au.addEventListener('error', () => { if(segIdx < AUDIO_CANDIDATES.length - 1) { segIdx++; au.src = AUDIO_CANDIDATES[segIdx]; au.load(); } else { segFailed = true; const p = segPending; segPending = null; if(p) p.fallback(); } });
-  au.src = AUDIO_CANDIDATES[0]; segAudio = au;
+let segAudio = null, segTimer = null, segIdx = 0, segRequest = null;
+function stopSegment() {
+  segRequest = null;
+  clearInterval(segTimer);
+  segTimer = null;
+  if (segAudio) segAudio.pause();
 }
+function speakTTS(text) { if(!('speechSynthesis' in window))return alert('Trình duyệt này chưa hỗ trợ đọc văn bản.'); speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=audioSpeed; currentUtterance=u; speechSynthesis.speak(u); }
 function sentenceStart(start, previousEnd) {
         return Number.isFinite(previousEnd) ? Math.min(start, Math.max(previousEnd, start - 0.25)) : start;
     }
@@ -968,19 +967,47 @@ function previousSentenceEnd(key, start) {
             ? Math.max(end, range[1]) : end, AUDIO_SEG['text' + panel[1]]?.[0] ?? -Infinity);
 }
 function playSegment(text, key) {
-  const seg = AUDIO_SEG[key];
-  if(segFailed) return speakTTS(text);
-  if(!segAudio) initSegAudio();
-  const au = segAudio;
-  const go = () => {
-    const previousEnd = previousSentenceEnd(key, seg[0]);
-    au.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
-    au.currentTime = sentenceStart(seg[0], previousEnd); au.playbackRate = audioSpeed;
-    const p = au.play(); if(p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; if (err && err.name === 'NotAllowedError') { console.warn("HSK MP3 playback:", err); return; } speakTTS(text); });
-    if(segTimer) clearInterval(segTimer);
-    segTimer = setInterval(() => { if(au.currentTime >= seg[1] || au.ended) stopSegment(); }, 25);
-  };
-  go();
+  const segment = AUDIO_SEG[key];
+  const request = {};
+  segRequest = request;
+  const start = sentenceStart(segment[0], previousSentenceEnd(key, segment[0]));
+  function trySource() {
+    if (segRequest !== request) return;
+    const source = AUDIO_CANDIDATES[segIdx];
+    if (!source) {
+      stopSegment();
+      speakTTS(text);
+      return;
+    }
+    const audio = segAudio || new Audio(source);
+    segAudio = audio;
+    audio.preload = 'auto';
+    audio.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
+    const fail = error => {
+      if (segRequest !== request || segAudio !== audio) return;
+      if (error?.name === 'NotAllowedError' || error?.name === 'AbortError') {
+        stopSegment();
+        return;
+      }
+      clearInterval(segTimer);
+      audio.pause();
+      segAudio = null;
+      segIdx++;
+      trySource();
+    };
+    audio.onerror = () => fail(audio.error);
+    audio.currentTime = start;
+    audio.playbackRate = audioSpeed;
+    Promise.resolve(audio.play()).then(() => {
+      if (segRequest !== request || segAudio !== audio) return;
+      segTimer = setInterval(() => {
+        if (segRequest === request && !audio.seeking &&
+            (audio.ended || audio.currentTime >= segment[1])) stopSegment();
+      }, 25);
+    }, fail);
+  }
+  if (!AUDIO_CANDIDATES[segIdx]) segIdx = 0;
+  trySource();
 }
 function speak(text, key) {
   stopSegment(); if('speechSynthesis' in window) speechSynthesis.cancel();

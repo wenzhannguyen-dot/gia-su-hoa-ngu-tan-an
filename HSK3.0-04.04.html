@@ -988,7 +988,7 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
 
     function cancelVocabGuard() {
         vocabToken += 1;
-        if (vocabTimer !== null) clearTimeout(vocabTimer);
+        if (vocabTimer !== null) clearInterval(vocabTimer);
         if (vocabFrame !== null) cancelAnimationFrame(vocabFrame);
         vocabTimer = null;
         vocabFrame = null;
@@ -996,7 +996,7 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
 
     function cancelCourseGuard() {
         courseToken += 1;
-        if (courseTimer !== null) clearTimeout(courseTimer);
+        if (courseTimer !== null) clearInterval(courseTimer);
         if (courseFrame !== null) cancelAnimationFrame(courseFrame);
         courseTimer = null;
         courseFrame = null;
@@ -1037,8 +1037,10 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
     function armVocabStop(audio, start, end, token) {
         if (token !== vocabToken) return;
         vocabStopAt = Math.max(start + 0.05, end - 0.06);
-        const rate = audio.playbackRate || 1;
-        vocabTimer = setTimeout(stopVocabAudio, Math.max(0, ((vocabStopAt - start) / rate) * 1000));
+        vocabTimer = setInterval(() => {
+            if (token !== vocabToken || vocabStopAt === null) return;
+            if (audio.ended || audio.currentTime >= vocabStopAt - 0.01) stopVocabAudio();
+        }, 50);
         const check = function () {
             if (token !== vocabToken || vocabStopAt === null) return;
             if (audio.currentTime >= vocabStopAt - 0.01) stopVocabAudio();
@@ -1082,8 +1084,10 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
     function armCourseStop(audio, start, end, token) {
         if (token !== courseToken) return;
         courseStopAt = Math.max(start + 0.05, end - 0.01);
-        const rate = audio.playbackRate || 1;
-        courseTimer = setTimeout(stopCourseAudio, Math.max(0, ((courseStopAt - start) / rate) * 1000));
+        courseTimer = setInterval(() => {
+            if (token !== courseToken || courseStopAt === null) return;
+            if (audio.ended || audio.currentTime >= courseStopAt - 0.01) stopCourseAudio();
+        }, 50);
         const check = function () {
             if (token !== courseToken || courseStopAt === null) return;
             if (audio.currentTime >= courseStopAt - 0.01) stopCourseAudio();

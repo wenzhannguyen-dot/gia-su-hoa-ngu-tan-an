@@ -943,15 +943,14 @@ function showExercise(id) { document.querySelectorAll('.exercise-content').forEa
 function toggleBodyClass(cls,btnId) { document.body.classList.toggle(cls); const b=document.getElementById(btnId); if(b)b.classList.toggle('active-toggle',!document.body.classList.contains(cls)); }
 const AUDIO_SEG = {"v1":[55.03,55.91],"v2":[58.42,59.59],"v3":[62.1,63.16],"v4":[65.43,66.46],"v5":[68.58,69.7],"v6":[72.13,73.25],"v7":[75.86,76.55],"v8":[79.0,79.88],"v9":[82.28,83.46],"v10":[85.96,86.93],"v11":[89.5,90.69],"v12":[164.52,165.49],"v13":[168.32,169.24],"v14":[171.84,172.61],"v15":[175.14,176.03],"v16":[178.62,179.58],"v17":[182.09,183.14],"v18":[185.71,186.59],"v19":[188.92,190.05],"v20":[268.7,269.54],"v21":[272.14,273.15],"v22":[275.46,276.5],"v23":[278.87,279.92],"v24":[282.38,283.63],"v25":[285.93,286.89],"v26":[289.55,290.43],"v27":[292.8,294.27],"v28":[296.78,298.02],"v29":[301.05,302.45],"v30":[369.85,370.91],"v31":[373.34,374.61],"v32":[377.09,378.14],"v33":[380.65,381.56],"v34":[384.1,385.07],"v35":[387.51,388.87],"v36":[391.13,392.27],"v37":[394.75,395.76],"v38":[398.25,399.37],"v39":[401.73,402.74],"v40":[405.04,406.2],"v41":[408.33,409.36],"v42":[411.76,412.98],"v43":[415.25,416.23],"pn1":[93.29,94.58],"pn2":[97.33,99.61],"pn3":[192.69,193.97],"pn4":[197.37,198.48],"pn5":[418.92,420.14],"pn6":[422.84,424.27],"pn7":[426.97,427.98],"pn8":[430.5,431.67],"t1p2":[0.96,4.15],"t1p3":[4.82,8.27],"t1p4":[9.32,18.32],"t1p5":[19.07,20.63],"t1p6":[21.41,28.84],"t1p7":[29.71,39.92],"t1p8":[41.0,52.75],"t2p2":[104.48,109.08],"t2p3":[109.68,113.63],"t2p4":[114.08,117.34],"t2p5":[118.11,121.3],"t2p6":[121.94,131.25],"t2p7":[132.13,149.24],"t2p8":[149.89,152.25],"t2p9":[152.94,162.51],"t3p1_1":[202.4,225.21],"t3p1_2":[226.3,261.17],"t3p1_3":[262.04,266.32],"t4p1_1":[305.15,312.77],"t4p1_2":[313.67,349.41],"t4p1_3":[350.1,367.78],"e1":[0.96,4.15],"e2":[0.96,4.15],"e3":[6.84,8.27],"e4":[13.04,15.24],"e5":[15.81,18.32],"e6":[22.29,25.64],"e7":[22.29,25.64],"e8":[29.71,33.38],"e9":[44.83,47.18],"e10":[48.33,51.06],"e11":[51.19,52.75],"e12":[104.48,109.08],"e13":[104.48,109.08],"e14":[115.21,117.34],"e15":[127.47,131.25],"e16":[127.47,131.25],"e17":[127.47,131.25],"e18":[152.94,158.14],"e19":[152.94,158.14],"e20":[214.77,217.74],"e21":[218.27,220.64],"e22":[218.27,220.64],"e23":[226.3,232.84],"e24":[226.3,232.84],"e25":[233.77,237.08],"e26":[237.39,241.25],"e27":[246.71,249.98],"e28":[250.34,252.6],"e29":[253.34,258.62],"e30":[313.67,321.19],"e31":[313.67,321.19],"e32":[313.67,321.19],"e33":[313.67,321.19],"e34":[321.94,326.88],"e35":[333.07,335.26],"e36":[338.13,342.08],"e37":[350.1,355.9],"e38":[350.1,355.9],"e39":[350.1,355.9],"e40":[356.36,359.7],"e41":[356.36,359.7],"e42":[360.06,363.58],"e43":[364.07,367.78],"text1":[0.96,52.75],"text2":[104.48,162.51],"text3":[202.4,266.32],"text4":[305.15,367.78]};
 const AUDIO_CANDIDATES = (function(){ let b=''; try { b = decodeURIComponent((location.pathname.split('/').pop()||'').replace(/\.html?$/i,'')); } catch(e) {} const l=[]; if(b) l.push(b+'.mp3'); l.push('HSK3.0-04.13.mp3','HSK3_0-04_13.mp3'); return l.filter((x,i)=>l.indexOf(x)===i); })();
-let segAudio = null, segTimer = null, segIdx = 0, segPending = null, segFailed = false;
-function stopSegment() { segPending = null; if(segTimer){ clearInterval(segTimer); segTimer = null; } if(segAudio){ try { segAudio.pause(); } catch(e) {} } }
-function speakTTS(text) { if(!('speechSynthesis' in window))return alert('Trình duyệt này chưa hỗ trợ đọc văn bản.'); speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=audioSpeed; currentUtterance=u; speechSynthesis.speak(u); }
-function initSegAudio() {
-  const au = new Audio(); au.preload = 'auto';
-  // MP3 playback is initiated synchronously by playSegment.
-  au.addEventListener('error', () => { if(segIdx < AUDIO_CANDIDATES.length - 1) { segIdx++; au.src = AUDIO_CANDIDATES[segIdx]; au.load(); } else { segFailed = true; const p = segPending; segPending = null; if(p) p.fallback(); } });
-  au.src = AUDIO_CANDIDATES[0]; segAudio = au;
+let segAudio = null, segTimer = null, segIdx = 0, segRequest = null;
+function stopSegment() {
+  segRequest = null;
+  clearInterval(segTimer);
+  segTimer = null;
+  if (segAudio) segAudio.pause();
 }
+function speakTTS(text) { if(!('speechSynthesis' in window))return alert('Trình duyệt này chưa hỗ trợ đọc văn bản.'); speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=audioSpeed; currentUtterance=u; speechSynthesis.speak(u); }
 function sentenceStart(start, previousEnd) {
         return Number.isFinite(previousEnd) ? Math.min(start, Math.max(previousEnd, start - 0.25)) : start;
     }
@@ -963,19 +962,47 @@ function previousSentenceEnd(key, start) {
             ? Math.max(end, range[1]) : end, AUDIO_SEG['text' + panel[1]]?.[0] ?? -Infinity);
 }
 function playSegment(text, key) {
-  const seg = AUDIO_SEG[key];
-  if(segFailed) return speakTTS(text);
-  if(!segAudio) initSegAudio();
-  const au = segAudio;
-  const go = () => {
-    const previousEnd = previousSentenceEnd(key, seg[0]);
-    au.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
-    au.currentTime = sentenceStart(seg[0], previousEnd); au.playbackRate = audioSpeed;
-    const p = au.play(); if(p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; if (err && err.name === 'NotAllowedError') { console.warn("HSK MP3 playback:", err); return; } speakTTS(text); });
-    if(segTimer) clearInterval(segTimer);
-    segTimer = setInterval(() => { if(au.currentTime >= seg[1] || au.ended) stopSegment(); }, 25);
-  };
-  go();
+  const segment = AUDIO_SEG[key];
+  const request = {};
+  segRequest = request;
+  const start = sentenceStart(segment[0], previousSentenceEnd(key, segment[0]));
+  function trySource() {
+    if (segRequest !== request) return;
+    const source = AUDIO_CANDIDATES[segIdx];
+    if (!source) {
+      stopSegment();
+      speakTTS(text);
+      return;
+    }
+    const audio = segAudio || new Audio(source);
+    segAudio = audio;
+    audio.preload = 'auto';
+    audio.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
+    const fail = error => {
+      if (segRequest !== request || segAudio !== audio) return;
+      if (error?.name === 'NotAllowedError' || error?.name === 'AbortError') {
+        stopSegment();
+        return;
+      }
+      clearInterval(segTimer);
+      audio.pause();
+      segAudio = null;
+      segIdx++;
+      trySource();
+    };
+    audio.onerror = () => fail(audio.error);
+    audio.currentTime = start;
+    audio.playbackRate = audioSpeed;
+    Promise.resolve(audio.play()).then(() => {
+      if (segRequest !== request || segAudio !== audio) return;
+      segTimer = setInterval(() => {
+        if (segRequest === request && !audio.seeking &&
+            (audio.ended || audio.currentTime >= segment[1])) stopSegment();
+      }, 25);
+    }, fail);
+  }
+  if (!AUDIO_CANDIDATES[segIdx]) segIdx = 0;
+  trySource();
 }
 function speak(text, key) {
   stopSegment(); if('speechSynthesis' in window) speechSynthesis.cancel();

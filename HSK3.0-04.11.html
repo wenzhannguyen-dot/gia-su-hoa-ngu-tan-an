@@ -1000,13 +1000,12 @@ function speakTTS(text) {
   currentUtterance = u; speechSynthesis.speak(u);
 }
 const AUDIO_CANDIDATES = (function(){ let b=''; try { b = decodeURIComponent((location.pathname.split('/').pop()||'').replace(/\.html?$/i,'')); } catch(e) {} const l=[]; if(b) l.push(b+'.mp3'); l.push('HSK3.0-04.11.mp3','HSK3_0-04_11.mp3'); return l.filter((x,i)=>l.indexOf(x)===i); })();
-let segAudio = null, segTimer = null, segIdx = 0, segPending = null, segFailed = false;
-function stopSegment() { segPending = null; if(segTimer){ clearInterval(segTimer); segTimer = null; } if(segAudio){ try { segAudio.pause(); } catch(e) {} } }
-function initSegAudio() {
-  const au = new Audio(); au.preload = 'auto';
-  // MP3 playback is initiated synchronously by playSegment.
-  au.addEventListener('error', () => { if(segIdx < AUDIO_CANDIDATES.length - 1) { segIdx++; au.src = AUDIO_CANDIDATES[segIdx]; au.load(); } else { segFailed = true; const p = segPending; segPending = null; if(p) p.fallback(); } });
-  au.src = AUDIO_CANDIDATES[0]; segAudio = au;
+let segAudio = null, segTimer = null, segIdx = 0, segRequest = null;
+function stopSegment() {
+  segRequest = null;
+  clearInterval(segTimer);
+  segTimer = null;
+  if (segAudio) segAudio.pause();
 }
 function sentenceStart(start, previousEnd) {
         return Number.isFinite(previousEnd) ? Math.min(start, Math.max(previousEnd, start - 0.25)) : start;
@@ -1019,19 +1018,47 @@ function previousSentenceEnd(key, start) {
             ? Math.max(end, range[1]) : end, LESSON_CONFIG.audio.segments['text' + panel[1]]?.[0] ?? -Infinity);
 }
 function playSegment(text, key) {
-  const seg = LESSON_CONFIG.audio.segments[key];
-  if(segFailed) return speakTTS(text);
-  if(!segAudio) initSegAudio();
-  const au = segAudio;
-  const go = () => {
-    const previousEnd = previousSentenceEnd(key, seg[0]);
-    au.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
-    au.currentTime = sentenceStart(seg[0], previousEnd); au.playbackRate = audioSpeed;
-    const p = au.play(); if(p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; if (err && err.name === 'NotAllowedError') { console.warn("HSK MP3 playback:", err); return; } speakTTS(text); });
-    if(segTimer) clearInterval(segTimer);
-    segTimer = setInterval(() => { if(au.currentTime >= seg[1] || au.ended) stopSegment(); }, 25);
-  };
-  go();
+  const segment = LESSON_CONFIG.audio.segments[key];
+  const request = {};
+  segRequest = request;
+  const start = sentenceStart(segment[0], previousSentenceEnd(key, segment[0]));
+  function trySource() {
+    if (segRequest !== request) return;
+    const source = AUDIO_CANDIDATES[segIdx];
+    if (!source) {
+      stopSegment();
+      speakTTS(text);
+      return;
+    }
+    const audio = segAudio || new Audio(source);
+    segAudio = audio;
+    audio.preload = 'auto';
+    audio.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
+    const fail = error => {
+      if (segRequest !== request || segAudio !== audio) return;
+      if (error?.name === 'NotAllowedError' || error?.name === 'AbortError') {
+        stopSegment();
+        return;
+      }
+      clearInterval(segTimer);
+      audio.pause();
+      segAudio = null;
+      segIdx++;
+      trySource();
+    };
+    audio.onerror = () => fail(audio.error);
+    audio.currentTime = start;
+    audio.playbackRate = audioSpeed;
+    Promise.resolve(audio.play()).then(() => {
+      if (segRequest !== request || segAudio !== audio) return;
+      segTimer = setInterval(() => {
+        if (segRequest === request && !audio.seeking &&
+            (audio.ended || audio.currentTime >= segment[1])) stopSegment();
+      }, 25);
+    }, fail);
+  }
+  if (!AUDIO_CANDIDATES[segIdx]) segIdx = 0;
+  trySource();
 }
 function speak(text, key) {
   stopAllAudio();
