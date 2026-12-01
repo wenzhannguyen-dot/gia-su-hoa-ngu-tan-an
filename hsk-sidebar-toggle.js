@@ -10,6 +10,9 @@
     var actions = header.querySelector('.header-actions');
     var homeButton = actions && actions.querySelector('button.home-btn[data-action="go-home"]');
     var usesGrid = Boolean(homeButton);
+    var phoneQuery = '(max-width:768px), (max-width:1024px) and (max-height:520px) and (pointer:coarse)';
+    var phoneLayout = window.matchMedia(phoneQuery);
+    var compactHsk4Layout = window.matchMedia('(max-width:720px)');
     if (usesGrid) sidebar.parentElement.classList.add('hsk-grid-navigation');
 
     var css = document.createElement('style');
@@ -48,6 +51,30 @@
       'body.hsk-nav-collapsed .main-container>.content-area{zoom:1.5!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important}',
       '@media(max-width:1100px){.header>.logo{order:0}.header>div:not(.logo):not(.lesson-title){order:4}.header>.lesson-title{order:10!important;flex:0 0 100%!important;width:100%!important;text-align:center!important}.header .logo-text p{display:none!important}}',
       '@media(max-width:480px){.header{gap:6px!important;padding:6px 8px!important}.header>.logo{flex:1 1 140px!important}.header .logo-text h1{font-size:12px!important}.header>.lesson-title{font-size:13px!important}.header>div:not(.logo):not(.lesson-title){gap:5px!important}#hsk-nav-toggle{order:6!important}}',
+      /* Match the HSK4 toolbar and its two independently scrollable rows on phones. */
+      `@media ${phoneQuery}{
+        .header>.hsk-mobile-actions{justify-content:flex-end;flex-wrap:nowrap!important}
+        .header.hsk-mobile-toolbar>div.hsk-mobile-actions-source{display:none!important}
+        .header>.hsk-mobile-actions #audio-speed{width:68px!important}
+        .main-container.hsk-phone-navigation{display:block;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+        .main-container.hsk-phone-navigation>.sidebar-left{position:static;display:block;width:100%;height:auto;max-height:none;margin:0 0 8px;overflow:hidden}
+        .main-container.hsk-phone-navigation>.sidebar-left .nav-title,
+        .main-container.hsk-phone-navigation>.sidebar-left .tool-title{display:none}
+        .main-container.hsk-phone-navigation>.sidebar-left .nav-section,
+        .main-container.hsk-phone-navigation>.sidebar-left .tools-section{display:flex!important;width:100%;min-width:0;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+        .main-container.hsk-phone-navigation>.sidebar-left .nav-section{border-bottom:1px solid #e0e0e0}
+        .main-container.hsk-phone-navigation>.sidebar-left .nav-item{font-size:13px;flex:0 0 auto;width:auto;min-height:44px;padding:9px 11px;gap:6px;white-space:nowrap}
+        .main-container.hsk-phone-navigation>.sidebar-left .nav-item span{display:inline!important}
+        .main-container.hsk-phone-navigation>.sidebar-left .tools-section{padding:7px;gap:6px;border-top:0}
+        .main-container.hsk-phone-navigation>.sidebar-left .tool-card{display:flex;flex:0 0 auto;gap:6px;margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+        .main-container.hsk-phone-navigation>.sidebar-left .tool-btn{flex:0 0 auto;width:auto;min-height:44px;margin:0;padding:7px 9px;white-space:nowrap}
+      }
+      @media(max-width:420px){
+        .header.hsk-mobile-toolbar>.logo .logo-img{display:none}
+      }
+      @media(max-width:260px){
+        .header>.hsk-mobile-actions #audio-speed{width:63px!important}
+      }`,
       /* In extreme zoom/landscape, do not pin a tall header over the lesson. */
       '@media(max-height:520px){.header{position:relative!important}.main-container>.sidebar-left{top:0!important;max-height:none!important}}'
     ].join('');
@@ -102,7 +129,33 @@
         });
       }
     }
-    (usesGrid ? actions : header).appendChild(btn);
+    var mobileActions = usesGrid ? null : speedSelect && speedSelect.parentElement;
+    var mobileHome = mobileActions && header.querySelector('.hsk-home-icon');
+    var homeParent = mobileHome && mobileHome.parentElement;
+    var homeNext = mobileHome && mobileHome.nextSibling;
+    var separateHome = homeParent && homeParent !== mobileActions;
+    function syncPhoneLayout() {
+      sidebar.parentElement.classList.toggle('hsk-phone-navigation', !usesGrid || !compactHsk4Layout.matches);
+      if (mobileHome) {
+        if (phoneLayout.matches) {
+          if (speedSelect.nextElementSibling !== mobileHome) speedSelect.after(mobileHome);
+        } else if (mobileHome.parentElement !== homeParent || mobileHome.nextSibling !== homeNext) {
+          homeParent.insertBefore(mobileHome, homeNext);
+        }
+      }
+      var parent = mobileActions && phoneLayout.matches ? mobileActions : (usesGrid ? actions : header);
+      if (btn.parentElement !== parent) parent.appendChild(btn);
+    }
+    if (mobileActions) {
+      header.classList.add('hsk-mobile-toolbar');
+      mobileActions.classList.add('hsk-mobile-actions');
+      if (separateHome) homeParent.classList.add('hsk-mobile-actions-source');
+    }
+    syncPhoneLayout();
+    if (phoneLayout.addEventListener) {
+      phoneLayout.addEventListener('change', syncPhoneLayout);
+      if (usesGrid) compactHsk4Layout.addEventListener('change', syncPhoneLayout);
+    }
 
     /* Preserve the original title element: move it below the toolbar only when
        available CSS viewport width is narrow, including browser zoom at 175%. */
@@ -147,7 +200,7 @@
     window.addEventListener('resize', syncHeaderHeight, { passive: true });
     syncHeaderHeight();
 
-    if (window.matchMedia && window.matchMedia('(max-width:768px)').matches) {
+    if (phoneLayout.matches) {
       document.body.classList.add('hsk-nav-collapsed');
     }
     refresh();
