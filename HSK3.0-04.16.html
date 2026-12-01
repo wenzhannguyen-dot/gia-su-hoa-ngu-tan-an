@@ -772,7 +772,7 @@ img, video, canvas, svg { max-width: 100%; height: auto; }
     enumerable: desc.enumerable,
     get: function () { return desc.get.call(this); },
     set: function (t) {
-      if (!isLessonAudio(this) || !(t > PRE)) {
+      if (this.__hskDirectSentenceSeek || !isLessonAudio(this) || !(t > PRE)) {
         release(this);
         return desc.set.call(this, t);
       }
@@ -1455,13 +1455,25 @@ function initSegAudio() {
   au.addEventListener('error', () => { if(segIdx < AUDIO_CANDIDATES.length - 1) { segIdx++; au.src = AUDIO_CANDIDATES[segIdx]; au.load(); } else { segFailed = true; const p = segPending; segPending = null; if(p) p.fallback(); } });
   au.src = AUDIO_CANDIDATES[0]; segAudio = au;
 }
+function sentenceStart(start, previousEnd) {
+        return Number.isFinite(previousEnd) ? Math.min(start, Math.max(previousEnd, start - 0.25)) : start;
+    }
+function previousSentenceEnd(key, start) {
+    const panel = /^t[1-4][ps]\d/.test(key) ? key.slice(0, 2) : null;
+    if (!panel) return -Infinity;
+    return Object.entries(LESSON_CONFIG.audio.segments).reduce((end, [otherKey, range]) =>
+        /^t[1-4][ps]\d/.test(otherKey) && otherKey.startsWith(panel) && range[0] < start
+            ? Math.max(end, range[1]) : end, -Infinity);
+}
 function playSegment(text, key) {
   const seg = LESSON_CONFIG.audio.segments[key];
   if(segFailed) { if(!speakTTS(text)) playMp3Fallback(text, key); return; }
   if(!segAudio) initSegAudio();
   const au = segAudio;
   const go = () => {
-    au.currentTime = seg[0]; au.playbackRate = audioSpeed;
+    const previousEnd = previousSentenceEnd(key, seg[0]);
+    au.__hskDirectSentenceSeek = Number.isFinite(previousEnd);
+    au.currentTime = sentenceStart(seg[0], previousEnd); au.playbackRate = audioSpeed;
     const p = au.play(); if(p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; if (err && err.name === 'NotAllowedError') { console.warn("HSK MP3 playback:", err); return; } speakTTS(text); });
     if(segTimer) clearInterval(segTimer);
     segTimer = setInterval(() => { if(au.currentTime >= seg[1] || au.ended) stopSegment(); }, 25);

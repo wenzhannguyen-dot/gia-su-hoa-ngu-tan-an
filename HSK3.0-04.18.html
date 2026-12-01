@@ -771,7 +771,7 @@ img, video, canvas, svg { max-width: 100%; height: auto; }
     enumerable: desc.enumerable,
     get: function () { return desc.get.call(this); },
     set: function (t) {
-      if (!isLessonAudio(this) || !(t > PRE)) {
+      if (this.__hskDirectSentenceSeek || !isLessonAudio(this) || !(t > PRE)) {
         release(this);
         return desc.set.call(this, t);
       }
@@ -1317,6 +1317,16 @@ function clipTick() {
 }
 
 /* Phát một đoạn [bắt đầu, kết thúc] của file MP3 ghép. Trả về true nếu có mốc cho khóa này. */
+function sentenceStart(start, previousEnd) {
+        return Number.isFinite(previousEnd) ? Math.min(start, Math.max(previousEnd, start - 0.25)) : start;
+    }
+function previousSentenceEnd(key, start) {
+    const panel = /^t[1-4][ps]\d/.test(key) ? key.slice(0, 2) : null;
+    if (!panel) return -Infinity;
+    return Object.entries(AUDIO_CLIPS).reduce((end, [otherKey, range]) =>
+        /^t[1-4][ps]\d/.test(otherKey) && otherKey.startsWith(panel) && range[0] < start
+            ? Math.max(end, range[1]) : end, -Infinity);
+}
 function playClip(key, fallbackText) {
   const clip = AUDIO_CLIPS[key];
   if (!clip || clipFailed) return false;
@@ -1326,7 +1336,9 @@ function playClip(key, fallbackText) {
   document.querySelectorAll('.audio-btn[data-audio="' + key + '"], .dialogue-audio-all[data-audio="' + key + '"]').forEach(x => x.classList.add('playing'));
   const go = () => {
     a.playbackRate = audioSpeed;
-    a.currentTime = clip[0];
+    const previousEnd = previousSentenceEnd(key, clip[0]);
+    a.__hskDirectSentenceSeek = Number.isFinite(previousEnd);
+    a.currentTime = sentenceStart(clip[0], previousEnd);
     const p = a.play();
     if (p && p.catch) p.catch(err => {
       if (err && err.name === 'AbortError') return;

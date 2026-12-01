@@ -730,7 +730,7 @@ img, video, canvas, svg { max-width: 100%; height: auto; }
     enumerable: desc.enumerable,
     get: function () { return desc.get.call(this); },
     set: function (t) {
-      if (!isLessonAudio(this) || !(t > PRE)) {
+      if (this.__hskDirectSentenceSeek || !isLessonAudio(this) || !(t > PRE)) {
         release(this);
         return desc.set.call(this, t);
       }
@@ -1189,6 +1189,7 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
         const token = ++courseToken;
         const begin = function () {
             if (token !== courseToken) return;
+            audio.__hskDirectSentenceSeek = config.directSentenceSeek === true;
             audio.currentTime = config.start;
             const startPlay = function () {
                 if (token !== courseToken) return;
@@ -1211,11 +1212,19 @@ renderVocab('all'); updateCounts(); showSection('text'); showText('1');
         return config ? playCourseRange(config) : false;
     }
 
+    function sentenceStart(start, previousEnd) {
+        return Number.isFinite(previousEnd) ? Math.min(start, Math.max(previousEnd, start - 0.25)) : start;
+    }
+
     function playCourseUnit(panelNo, unitIndex) {
         const panel = COURSE_AUDIO_BY_LESSON[lessonCode][panelNo];
         const unit = panel && panel.units[unitIndex];
         if (!panel || !unit) return false;
-        return playCourseRange({ file: panel.file, start: unit.start, end: unit.end });
+        const previousEnd = panel.units.slice(0, unitIndex).reduce((end, previous) =>
+            previous ? Math.max(end, previous.end) : end, -Infinity);
+        const directSentenceSeek = Number.isFinite(previousEnd);
+        const start = sentenceStart(unit.start, previousEnd);
+        return playCourseRange({ file: panel.file, start, end: unit.end, directSentenceSeek });
     }
 
     function bindCourseUnits() {
