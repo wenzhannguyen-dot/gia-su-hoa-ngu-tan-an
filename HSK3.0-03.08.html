@@ -28,7 +28,14 @@ let courseAudio=null, courseAudioTimer=null;
 function getCourseAudio(){ if(!courseAudio){courseAudio=new Audio(COURSE_AUDIO_FILE);courseAudio.preload='auto';courseAudio.playbackRate=audioSpeed;} return courseAudio; }
 function stopCourseAudio(){if(courseAudioTimer){clearTimeout(courseAudioTimer);courseAudioTimer=null;}if(courseAudio)courseAudio.pause();}
 function playCourseSegment(start,end){const a=getCourseAudio();stopCourseAudio();if('speechSynthesis' in window)speechSynthesis.cancel();a.playbackRate=audioSpeed;const begin=()=>{a.currentTime=Math.max(0,start);const p=a.play();if(p&&p.catch)p.catch(()=>{});const ms=Math.max(50,((end-start)/Math.max(audioSpeed,0.1))*1000+100);courseAudioTimer=setTimeout(()=>{a.pause();courseAudioTimer=null;},ms);};begin();}
-function playDialogueLine(textId,index){const seg=TEXT_AUDIO[textId]&&TEXT_AUDIO[textId][index];if(seg)playCourseSegment(seg[0],seg[1]);}
+function playDialogueLine(textId,index) {
+        const lines = TEXT_AUDIO[textId];
+        const range = lines?.[index];
+        if (!range) return;
+        const passageStart = TEXT_AUDIO_ALL[textId]?.[0];
+        playHskSentence(range, passageStart, lines.slice(0, index),
+            (start, end) => playCourseSegment(start, end));
+    }
 function playVocab(id){const seg=VOCAB_AUDIO[id];if(seg)playCourseSegment(seg[0],seg[1]);}
 window.speakAllText=function(textId){const seg=TEXT_AUDIO_ALL[textId];if(seg)playCourseSegment(seg[0],seg[1]);};
 </script>
@@ -722,6 +729,23 @@ window.speakAllText=function(textId){const seg=TEXT_AUDIO_ALL[textId];if(seg)pla
     </style>
 <base target="_blank">
 <script id="hsk4-audio-preroll">
+let hskSentenceSeekActive = false;
+function playHskSentence(range, passageStart, previousRanges, play) {
+    const [start, end] = range;
+    const boundary = previousRanges.reduce(
+        (previousEnd, previous) => previous ? Math.max(previousEnd, previous[1]) : previousEnd,
+        passageStart ?? -Infinity
+    );
+    const bufferedStart = Math.min(start, Math.max(boundary, start - 0.25));
+    const wasActive = hskSentenceSeekActive;
+    hskSentenceSeekActive = true;
+    try {
+        play(Number.isFinite(boundary) ? bufferedStart : start, end);
+    } finally {
+        hskSentenceSeekActive = wasActive;
+    }
+}
+
 /* Chống mất đầu âm khi bấm nghe lần đầu: lùi điểm phát 0,3 giây và tắt tiếng đoạn lùi đó,
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
@@ -747,7 +771,7 @@ window.speakAllText=function(textId){const seg=TEXT_AUDIO_ALL[textId];if(seg)pla
     enumerable: desc.enumerable,
     get: function () { return desc.get.call(this); },
     set: function (t) {
-      if (!isLessonAudio(this) || !(t > PRE)) {
+      if (hskSentenceSeekActive || !isLessonAudio(this) || !(t > PRE)) {
         release(this);
         return desc.set.call(this, t);
       }

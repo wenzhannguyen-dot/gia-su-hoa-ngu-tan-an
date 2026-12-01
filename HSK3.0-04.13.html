@@ -960,7 +960,7 @@ function previousSentenceEnd(key, start) {
     if (!panel) return -Infinity;
     return Object.entries(AUDIO_SEG).reduce((end, [otherKey, range]) =>
         /^t[1-4][ps]\d/.test(otherKey) && otherKey.startsWith(panel) && range[0] < start
-            ? Math.max(end, range[1]) : end, -Infinity);
+            ? Math.max(end, range[1]) : end, AUDIO_SEG['text' + panel[1]]?.[0] ?? -Infinity);
 }
 function playSegment(text, key) {
   const seg = AUDIO_SEG[key];
@@ -969,7 +969,7 @@ function playSegment(text, key) {
   const au = segAudio;
   const go = () => {
     const previousEnd = previousSentenceEnd(key, seg[0]);
-    au.__hskDirectSentenceSeek = Number.isFinite(previousEnd);
+    au.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
     au.currentTime = sentenceStart(seg[0], previousEnd); au.playbackRate = audioSpeed;
     const p = au.play(); if(p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; if (err && err.name === 'NotAllowedError') { console.warn("HSK MP3 playback:", err); return; } speakTTS(text); });
     if(segTimer) clearInterval(segTimer);

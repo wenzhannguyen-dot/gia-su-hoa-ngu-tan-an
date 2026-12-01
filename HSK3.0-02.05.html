@@ -267,6 +267,23 @@ Lần đầu đến nhà bạn Trung Quốc</title>
 })();
 </script>
 <script id="hsk4-audio-preroll">
+let hskSentenceSeekActive = false;
+function playHskSentence(range, passageStart, previousRanges, play) {
+    const [start, end] = range;
+    const boundary = previousRanges.reduce(
+        (previousEnd, previous) => previous ? Math.max(previousEnd, previous[1]) : previousEnd,
+        passageStart ?? -Infinity
+    );
+    const bufferedStart = Math.min(start, Math.max(boundary, start - 0.25));
+    const wasActive = hskSentenceSeekActive;
+    hskSentenceSeekActive = true;
+    try {
+        play(Number.isFinite(boundary) ? bufferedStart : start, end);
+    } finally {
+        hskSentenceSeekActive = wasActive;
+    }
+}
+
 /* Chống mất đầu âm khi bấm nghe lần đầu: lùi điểm phát 0,3 giây và tắt tiếng đoạn lùi đó,
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
@@ -292,7 +309,7 @@ Lần đầu đến nhà bạn Trung Quốc</title>
     enumerable: desc.enumerable,
     get: function () { return desc.get.call(this); },
     set: function (t) {
-      if (!isLessonAudio(this) || !(t > PRE)) {
+      if (hskSentenceSeekActive || !isLessonAudio(this) || !(t > PRE)) {
         release(this);
         return desc.set.call(this, t);
       }
@@ -1029,7 +1046,16 @@ body,.content-body{background:#FFFBE6!important}
         if (typeof window.playHsk2Vocab === 'function' && window.playHsk2Vocab(text)) return;
         if (!text) return;
         const segment = COURSE_DIALOGUE_SEGMENTS[text];
-        if (segment) { _playCourseSegment(segment[0], segment[1]); return; }
+        if (segment) {
+            const passage = Object.values(COURSE_TEXT_SEGMENTS).find(
+                ([start, end]) => segment[0] >= start && segment[0] < end
+            );
+            const previous = passage ? Object.values(COURSE_DIALOGUE_SEGMENTS).filter(
+                ([start]) => start >= passage[0] && start < segment[0]
+            ) : [];
+            playHskSentence(segment, passage?.[0], previous, _playCourseSegment);
+            return;
+        }
         _stopCourseGuard();
         if (_audioEl) { _audioEl.pause(); _audioEl.src = ''; }
         if ('speechSynthesis' in window) speechSynthesis.cancel();

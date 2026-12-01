@@ -337,6 +337,23 @@ Chúc mừng sinh nhật, Tiểu Tuyết!</title>
 })();
 </script>
 <script id="hsk4-audio-preroll">
+let hskSentenceSeekActive = false;
+function playHskSentence(range, passageStart, previousRanges, play) {
+    const [start, end] = range;
+    const boundary = previousRanges.reduce(
+        (previousEnd, previous) => previous ? Math.max(previousEnd, previous[1]) : previousEnd,
+        passageStart ?? -Infinity
+    );
+    const bufferedStart = Math.min(start, Math.max(boundary, start - 0.25));
+    const wasActive = hskSentenceSeekActive;
+    hskSentenceSeekActive = true;
+    try {
+        play(Number.isFinite(boundary) ? bufferedStart : start, end);
+    } finally {
+        hskSentenceSeekActive = wasActive;
+    }
+}
+
 /* Chống mất đầu âm khi bấm nghe lần đầu: lùi điểm phát 0,3 giây và tắt tiếng đoạn lùi đó,
    để trình duyệt/loa kịp "khởi động" trước khi đến câu cần nghe. */
 (function () {
@@ -362,7 +379,7 @@ Chúc mừng sinh nhật, Tiểu Tuyết!</title>
     enumerable: desc.enumerable,
     get: function () { return desc.get.call(this); },
     set: function (t) {
-      if (!isLessonAudio(this) || !(t > PRE)) {
+      if (hskSentenceSeekActive || !isLessonAudio(this) || !(t > PRE)) {
         release(this);
         return desc.set.call(this, t);
       }
@@ -1107,9 +1124,12 @@ body,.content-body{background:#FFFBE6!important}
     }
 
     function playCourseLine(textId, lineIndex) {
-        const lesson = COURSE_AUDIO_SEGMENTS[textId];
-        if (!lesson || !lesson.lines[lineIndex]) return;
-        _playCourseRange(lesson.lines[lineIndex][0], lesson.lines[lineIndex][1]);
+        const lines = COURSE_AUDIO_SEGMENTS[textId]?.lines;
+        const range = lines?.[lineIndex];
+        if (!range) return;
+        const passageStart = COURSE_AUDIO_SEGMENTS[textId]?.all?.[0];
+        playHskSentence(range, passageStart, lines.slice(0, lineIndex),
+            (start, end) => _playCourseRange(start, end));
     }
 
     function playCourseLesson(textId) {

@@ -1325,7 +1325,7 @@ function previousSentenceEnd(key, start) {
     if (!panel) return -Infinity;
     return Object.entries(AUDIO_CLIPS).reduce((end, [otherKey, range]) =>
         /^t[1-4][ps]\d/.test(otherKey) && otherKey.startsWith(panel) && range[0] < start
-            ? Math.max(end, range[1]) : end, -Infinity);
+            ? Math.max(end, range[1]) : end, AUDIO_CLIPS['text' + panel[1]]?.[0] ?? -Infinity);
 }
 function playClip(key, fallbackText) {
   const clip = AUDIO_CLIPS[key];
@@ -1337,7 +1337,7 @@ function playClip(key, fallbackText) {
   const go = () => {
     a.playbackRate = audioSpeed;
     const previousEnd = previousSentenceEnd(key, clip[0]);
-    a.__hskDirectSentenceSeek = Number.isFinite(previousEnd);
+    a.__hskDirectSentenceSeek = /^t[1-4][ps]\d/.test(key);
     a.currentTime = sentenceStart(clip[0], previousEnd);
     const p = a.play();
     if (p && p.catch) p.catch(err => {
