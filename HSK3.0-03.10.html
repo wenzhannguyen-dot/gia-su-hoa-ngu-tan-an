@@ -1544,9 +1544,9 @@ body,.content-body{background:#FFF1EB!important}
 </div>
 
 <script>
-    function openNoteEditor() { document.getElementById('note-editor-overlay').style.display = 'block'; document.getElementById('rich-editor').focus(); }
+    function openNoteEditor() { document.getElementById('note-editor-overlay').style.display = 'block'; const editor = document.getElementById('rich-editor'); if (editor.dataset.noteLoaded !== 'true') { try { const saved = localStorage.getItem('hsk3_lesson10_notes'); if (saved !== null) editor.innerHTML = saved; editor.dataset.noteLoaded = 'true'; } catch (error) { console.warn('HSK notes:', error); } } editor.focus(); }
     function closeNoteEditor() { document.getElementById('note-editor-overlay').style.display = 'none'; }
-    function saveNoteEditor() { alert('Ghi chú đã được lưu tạm thời!'); closeNoteEditor(); }
+    function saveNoteEditor() { try { localStorage.setItem('hsk3_lesson10_notes', document.getElementById('rich-editor').innerHTML); } catch (error) { alert('Không thể lưu ghi chú trên trình duyệt này.'); return; } closeNoteEditor(); }
     function formatDoc(cmd) { document.execCommand(cmd, false, null); document.getElementById('rich-editor').focus(); }
     function clearEditor() { if (confirm('Xóa tất cả?')) document.getElementById('rich-editor').innerHTML = ''; }
     
