@@ -18,4 +18,4 @@
 | [H5GS05](HSK5-3.0/H5GS05.html) | [H5GS06TT](H5GS06TT.html) |
 | [H5GS06](HSK5-3.0/H5GS06.html) | [H5GS07TT](H5GS07TT.html) |
 
-Hai danh mục HSK 5 dẫn vào trang chuẩn. Mã trên trang đề, tên trang và mục lục dùng cùng quy ước. Trang trực tiếp cũ và MP3 gốc được giữ nguyên. Chưa gán lại mã cho cấp khác nếu chưa xác minh khớp nguồn.
+Hai danh mục HSK 5 dẫn vào trang chuẩn. Mã trên trang đề, tên trang và mục lục dùng cùng quy ước. Trang và MP3 chuẩn nằm chung thư mục `HSK5-3.0/`, cùng tên mã đề. Liên kết cũ vẫn giữ nguyên. Chưa gán lại mã cho cấp khác nếu chưa xác minh khớp nguồn.
