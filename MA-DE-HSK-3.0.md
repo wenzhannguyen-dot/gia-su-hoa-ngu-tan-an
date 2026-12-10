@@ -1,21 +1,21 @@
 # Mã đề HSK 3.0
 
-| Mã hiển thị | Nhóm | Thứ tự trong nguồn |
+| Mã | Nhóm | Thứ tự trong nguồn |
 | --- | --- | --- |
 | H\*GS01–02 | Bộ sách Tập 01 | Đề 01–02 |
 | H\*GS03–06 | Bộ đề mô phỏng tháng 10 | Đề 01–04 |
 
-`*` là cấp HSK. HSK 7–9 dùng chung một bộ. Quy ước mã không đồng nghĩa với việc đã có đủ trang thi trên repo.
+`*` là cấp HSK. HSK 7–9 dùng chung một bộ.
 
-## HSK 5: mã đã đối chiếu
+## HSK 5
 
-| Mã hiển thị | Tệp hiện có |
+| Trang chuẩn | Liên kết cũ vẫn hoạt động |
 | --- | --- |
-| [H5GS01](LUYEN%20DE%20HSK5.html#H5GS01) | [H5GS08TT.html](H5GS08TT.html) |
-| [H5GS02](LUYEN%20DE%20HSK5.html#H5GS02) | [H5GS09TT.html](H5GS09TT.html) |
-| [H5GS03](LUYEN%20DE%20HSK5.html#H5GS03) | [H5GS04TT.html](H5GS04TT.html) |
-| [H5GS04](LUYEN%20DE%20HSK5.html#H5GS04) | [H5GS05TT.html](H5GS05TT.html) |
-| [H5GS05](LUYEN%20DE%20HSK5.html#H5GS05) | [H5GS06TT.html](H5GS06TT.html) |
-| [H5GS06](LUYEN%20DE%20HSK5.html#H5GS06) | [H5GS07TT.html](H5GS07TT.html) |
+| [H5GS01](HSK5-3.0/H5GS01.html) | [H5GS08TT](H5GS08TT.html) |
+| [H5GS02](HSK5-3.0/H5GS02.html) | [H5GS09TT](H5GS09TT.html) |
+| [H5GS03](HSK5-3.0/H5GS03.html) | [H5GS04TT](H5GS04TT.html) |
+| [H5GS04](HSK5-3.0/H5GS04.html) | [H5GS05TT](H5GS05TT.html) |
+| [H5GS05](HSK5-3.0/H5GS05.html) | [H5GS06TT](H5GS06TT.html) |
+| [H5GS06](HSK5-3.0/H5GS06.html) | [H5GS07TT](H5GS07TT.html) |
 
-Danh mục sử dụng mã đã đối chiếu theo bộ đề gốc. Tên tệp và liên kết trực tiếp cũ được giữ để không làm hỏng liên kết đang dùng. Các bài khác không dùng mã dành riêng cho hai bộ này trong danh mục chuẩn. Chưa gán lại mã cho cấp khác nếu chưa khớp với nguồn đề.
+Hai danh mục HSK 5 dẫn vào trang chuẩn. Mã trên trang đề, tên trang và mục lục dùng cùng quy ước. Trang trực tiếp cũ và MP3 gốc được giữ nguyên. Chưa gán lại mã cho cấp khác nếu chưa xác minh khớp nguồn.
