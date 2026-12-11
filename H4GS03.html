@@ -1310,7 +1310,7 @@ function submitExam(){if(submitted)return;submitted=true;stopExam();one('#submit
 function init(){updateBranding();one('#timerText').textContent='等待考生登录';one('#timerProgress').style.width='100%';renderSidebar(1,true);updateProgress();prepareAudio();one('#answerCardBtn').onclick=openAnswerCard;one('#fontSizeBtn').onclick=cycleFontSize;const sidebar=one('.sidebar-left');sidebar.onclick=e=>{const b=e.target.closest('[data-bookmark-question]');if(b){e.preventDefault();e.stopPropagation();const n=Number(b.dataset.bookmarkQuestion);bookmarks.has(n)?bookmarks.delete(n):bookmarks.add(n);renderSidebar(currentQuestion,false);return}const exItem=e.target.closest('[data-example-id]');if(exItem){showExample(Number(exItem.dataset.exampleId));return}const item=e.target.closest('[data-question]');if(item){showQuestion(Number(item.dataset.question));return}const h=e.target.closest('[data-part]');if(h){const p=PARTS.find(x=>x.id===Number(h.dataset.part));if(p){const ex=EXAMPLES.find(x=>x.part===p.id);ex?showExample(ex.id):showQuestion(p.start)}}};const content=one('#contentBody');content.onclick=e=>{const finish=e.target.closest('[data-finish-exam]');if(finish&&!finish.disabled){one('#submitBtn').click();return}const exnav=e.target.closest('[data-example-id]');if(exnav&&!exnav.disabled){showExample(Number(exnav.dataset.exampleId));return}const nav=e.target.closest('[data-nav]');if(nav&&!nav.disabled&&nav.dataset.nav){showQuestion(Number(nav.dataset.nav))}};content.addEventListener('click',e=>{const bank=e.target.closest('[data-bank-choice][data-bank-q]');if(bank&&!submitted){const n=Number(bank.dataset.bankQ);answers[n]=bank.dataset.bankChoice;currentQuestion=n;showQuestion(n,true);return}const sub=e.target.closest('[data-group-question]');if(sub&&!submitted&&!e.target.closest('.option-plain,input,textarea')){showQuestion(Number(sub.dataset.groupQuestion),true);return}});content.onchange=e=>{const i=e.target.closest('.answer-radio[data-answer-q]');if(i&&!submitted){const n=Number(i.dataset.answerQ);answers[n]=i.dataset.answerValue;currentQuestion=n;updateProgress();renderSidebar(currentQuestion,false)}};content.oninput=e=>{const i=e.target.closest('[data-text-answer-q]');if(i&&!submitted){const n=Number(i.dataset.textAnswerQ);answers[n]=i.value;currentQuestion=n;updateProgress();renderSidebar(currentQuestion,false);const wc=i.parentElement.querySelector('.master-word-count');if(wc)wc.textContent=`${i.value.length} 字${q(n).minchars?` / 不少于 ${q(n).minchars} 字`:''}`}};const qa=new URLSearchParams(location.search).get('qa');if(qa&&qa.startsWith('q')){one('#examPortal').classList.add('is-hidden');setListeningLocked(false);showQuestion(Number(qa.slice(1))||1,true)}else if(qa==='question'){one('#examPortal').classList.add('is-hidden');setListeningLocked(false);showQuestion(MASTER.readingStart,true)}else if(qa==='listen'){one('#examPortal').classList.add('is-hidden');setListeningLocked(true);showExample(1,true)}}
 
 function reviewQuestion(n){showQuestion(Number(n),true);}
-return {init,startExam,stopExam,submitExam,reviewQuestion,showQuestion,showExample,buildReport,audioPlan:{enabled:true,source:{file:MASTER.audio,src:MASTER.audio,duration:1167.105}},listeningTimeline:LISTENING_TIMELINE};
+return {init,startExam,stopExam,submitExam,reviewQuestion,showQuestion,showExample,buildReport,pilotWritingAttempt:()=>[65,66,67,68,69,70].map(id=>({id,text:String(answers[id]||"")})),audioPlan:{enabled:true,source:{file:MASTER.audio,src:MASTER.audio,duration:1167.105}},listeningTimeline:LISTENING_TIMELINE};
 })();
 
 const HSK4Portal = (() => {
@@ -1365,6 +1365,7 @@ const HSK4Portal = (() => {
     const modal=one('#reportTemplate').content.firstElementChild.cloneNode(true);
     modal.querySelector('#cleanReportBody').innerHTML=HSK4App.buildReport();
     document.body.appendChild(modal);
+    if(window.HSK4WritingPilot)window.HSK4WritingPilot.render(modal, HSK4App.pilotWritingAttempt());
     modal.addEventListener('click',event=>{
       const jump=event.target.closest('[data-report-jump]');
       if(jump){modal.remove();HSK4App.reviewQuestion(Number(jump.dataset.reportJump));return;}
@@ -1407,5 +1408,6 @@ const HSK4Portal = (() => {
 document.addEventListener('DOMContentLoaded',()=>{HSK4App.init();if(!new URLSearchParams(location.search).get('qa'))HSK4Portal.init();});
 
   </script>
+<script src="./cham-viet-h4gs03-free.js"></script>
 </body>
 </html>
