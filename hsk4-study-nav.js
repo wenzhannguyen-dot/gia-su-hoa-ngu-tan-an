@@ -102,5 +102,20 @@
  }
  function hide(){stopClip();clip=null;if(shell){setOpen(false);shell.hidden=true}}
  window.HSK4Study={render,hide,stop:stopClip};
+ // Open directly in untimed practice, while keeping the original submission flow.
+ document.addEventListener('DOMContentLoaded',()=>{
+  const params=new URLSearchParams(location.search);
+  if(params.has('qa')||typeof HSK4App!=='object'||typeof HSK4Portal!=='object')return;
+  const portal=document.querySelector('#examPortal');
+  const clock=document.querySelector('#timerText');
+  const submit=document.querySelector('#submitBtn');
+  if(!portal||!clock||!submit)return;
+  if(params.get('luyen')==='1')HSK4Portal.init();
+  HSK4App.stopExam();
+  portal.classList.add('is-hidden');
+  clock.textContent='Ôn luyện · không giới hạn thời gian';
+  submit.disabled=false;
+  HSK4App.showQuestion(1,true);
+ }, {once:true});
 })();
 
