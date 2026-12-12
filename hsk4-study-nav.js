@@ -3,12 +3,12 @@
  const D=window.HSK4StudyData;
  if(!/^H4GS0[1-6]$/.test(D?.exam||'')||Object.keys(D.questions||{}).length!==70)return;
  const labels={transcript:'Lời thoại Nghe',prompt:'Câu hỏi / yêu cầu',option:'Lựa chọn',passage:'Bài đọc',word:'Từ bắt buộc',instruction:'Hướng dẫn',reference:'Câu mẫu'};
- let shell,eye,panel,title,content,pyButton,viButton,play,stop,status,anchor,observer;
+ let shell,eye,panel,title,content,pyButton,viButton,status,anchor,observer;
  let current=0,review=false,showPy=false,showVi=false,clip=null,audio=null,playing=null,frame=0,serial=0;
  const add=(p,tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;p.append(e);return e};
  function stopClip(message=''){
   serial++;playing=null;if(frame)cancelAnimationFrame(frame);frame=0;if(audio)audio.pause();
-  if(stop)stop.hidden=true;if(status)status.textContent=message;
+  if(status)status.textContent=message;
  }
  function monitor(){
   if(!playing||!audio)return;
@@ -46,9 +46,9 @@
    const url=new URL(requested.file,location.href).href;
    if(audio.src!==url)audio.src=url;
    playing=requested;audio.currentTime=requested.start;
-   const started=audio.play();stop.hidden=false;status.textContent='Đang phát '+(requested.a===requested.b?'câu '+requested.a:'câu '+requested.a+'–'+requested.b)+'.';
-   if(started?.then)started.then(()=>{if(serial===key)monitor()}).catch(()=>{if(serial===key)stopClip('Chạm nút Nghe để phát lại.')});
-  }catch(_){if(serial===key)stopClip('Chạm nút Nghe để phát lại.')}
+   const started=audio.play();status.textContent='Đang phát '+(requested.a===requested.b?'câu '+requested.a:'câu '+requested.a+'–'+requested.b)+'.';
+   if(started?.then)started.then(()=>{if(serial===key)monitor()}).catch(()=>{if(serial===key)stopClip('Chạm số câu để nghe lại.')});
+  }catch(_){if(serial===key)stopClip('Chạm số câu để nghe lại.')}
  }
  function visibility(){
   for(const [k,on,b,y,n] of [['py',showPy,pyButton,'Ẩn Pinyin','Hiện Pinyin'],['vi',showVi,viButton,'Ẩn tiếng Việt','Hiện tiếng Việt']]){
@@ -94,17 +94,15 @@
   .h4-study-shell[hidden],.h4-study-shell [hidden]{display:none!important}\
   .h4-study-shell[data-outside-frame]{visibility:hidden}\
   .h4-study-shell{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;pointer-events:none;font:15px/1.5 Arial,"Microsoft YaHei",sans-serif;color:#182522}\
-  .h4-study-eye,.h4-study-play,.h4-study-stop,.h4-study-controls button,.h4-study-controls select{background:white;color:#245a3a;border:1px solid #8ab495;cursor:pointer;font:inherit}\
+  .h4-study-eye,.h4-study-controls button,.h4-study-controls select{background:white;color:#245a3a;border:1px solid #8ab495;cursor:pointer;font:inherit}\
   .h4-study-shell button,.h4-study-panel{pointer-events:auto}.h4-study-eye{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;box-shadow:0 2px 10px #0003}\
   .h4-study-eye[aria-expanded=true]{color:#a9531e}.h4-study-eye svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9}\
-  .h4-study-dock{display:flex;justify-content:flex-end;align-items:center;gap:6px}.h4-study-play,.h4-study-stop{min-height:40px;border-radius:8px;padding:4px 9px;box-shadow:0 2px 8px #0002}\
+  .h4-study-dock{display:flex;justify-content:flex-end;align-items:center;gap:6px}\
   .h4-study-panel{box-sizing:border-box;position:absolute;right:0;bottom:56px;width:min(495px,var(--h4-frame-width,calc(100vw - 28px)));max-height:min(62vh,510px,var(--h4-panel-height,510px));max-height:min(62dvh,510px,var(--h4-panel-height,510px));overflow:auto;overscroll-behavior:contain;border:1px solid #8ab495;border-radius:10px;background:#fff;box-shadow:0 4px 18px #0002;padding:12px}\
   .h4-study-head{font-weight:700;margin:0 0 6px;color:#245a3a}.h4-study-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.h4-study-controls button,.h4-study-controls select{border-radius:6px;padding:6px 9px}.h4-study-controls button[aria-pressed=true]{background:#dcefe0}\
   .h4-study-option{display:grid;grid-template-columns:26px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.h4-study-option-label{font-weight:700}.h4-study-qnumber{font-size:.95em;margin:9px 0 2px;padding-top:5px;border-top:1px solid #e8eee8}.h4-study-qnumber[aria-current=true]{color:#235c34}@media(max-width:500px){.h4-study-option{grid-template-columns:24px minmax(0,1fr);grid-auto-flow:row;gap:2px 6px}.h4-study-option>.h4-study-zh,.h4-study-option>.h4-study-py,.h4-study-option>.h4-study-vi{grid-column:2}.h4-study-option-label{grid-row:1}}.h4-study-kind{color:#38614a;font-size:.89em;margin:10px 0 3px;font-weight:700}.h4-study-line{border-bottom:1px solid #e8eee8;padding:5px 0 7px;overflow-wrap:anywhere}.h4-study-zh,.h4-study-py,.h4-study-vi{white-space:pre-line}.h4-study-zh{font-weight:600}.h4-study-py{color:#9a470f}.h4-study-vi{color:#375263}.h4-study-status{font-size:.82em;color:#38614a;text-align:right}.h4-study-status:not(:empty){margin-top:3px;padding:2px 6px;border-radius:4px;background:#fff}';
   shell=add(document.body,'div','h4-study-shell');
   const dock=add(shell,'div','h4-study-dock');
-  play=add(dock,'button','h4-study-play');play.type='button';play.onclick=playClip;
-  stop=add(dock,'button','h4-study-stop','Dừng');stop.type='button';stop.hidden=true;stop.onclick=()=>stopClip();
   eye=add(dock,'button','h4-study-eye');eye.type='button';eye.title='Pinyin và nghĩa tiếng Việt';eye.setAttribute('aria-controls','h4gs03-study-panel');
   eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.7"></circle></svg>';
   panel=add(shell,'section','h4-study-panel');panel.id='h4gs03-study-panel';panel.setAttribute('aria-labelledby','h4-study-title');
@@ -123,8 +121,8 @@
   alignArrows(a,b,active);window.HSK4Report?.showQuestion(n,submitted,a,b);const row=D.questions[String(n)];if(!row?.lines?.length){hide();return}
   if(!shell)mount();shell.hidden=false;
   if(!panelOnly){
-   stopClip();clip=currentClip(n,a,b,active);play.hidden=!clip;
-   if(clip){play.textContent=a===b?'▶ Nghe câu '+n:'▶ Nghe nhóm '+a+'–'+b;if(manual)playClip()}
+   stopClip();clip=currentClip(n,a,b,active);
+   if(clip&&manual)playClip();
   }
   anchorDock(); if(current===n&&review===Boolean(submitted))return;current=n;review=Boolean(submitted);
   title.textContent='Câu '+(a===b?n:a+'–'+b)+' · '+(n<=32?'Nghe':n<=64?'Đọc':'Viết');content.replaceChildren();
@@ -157,7 +155,7 @@
  }
  function hide(){stopClip();clip=null;if(shell){setOpen(false);shell.hidden=true}}
  window.HSK4Study={render,hide,stop:stopClip};
- // Open directly in untimed practice, while keeping the original submission flow.
+ // Keep the original portal; switch to untimed practice only after its final step.
  document.addEventListener('DOMContentLoaded',()=>{
   const params=new URLSearchParams(location.search);
   if(params.has('qa')||typeof HSK4App!=='object'||typeof HSK4Portal!=='object')return;
@@ -166,12 +164,15 @@
   const submit=document.querySelector('#submitBtn');
   if(!portal||!clock||!submit)return;
   if(params.get('luyen')==='1')HSK4Portal.init();
-  document.documentElement.dataset.hskPractice='1';
-  HSK4App.stopExam();
-  portal.classList.add('is-hidden');
-  clock.textContent='Ôn luyện · không giới hạn thời gian';
-  submit.disabled=false;
-  HSK4App.showQuestion(1,true);
+  HSK4App.startExam=()=>{
+   document.documentElement.dataset.hskPractice='1';
+   HSK4App.stopExam();
+   clock.textContent='';
+   const timer=clock.closest('.timer-container')||clock;
+   timer.style.display='none';
+   submit.disabled=false;
+   HSK4App.showQuestion(1,true);
+  };
   const report=document.createElement('script');report.src='./hsk4-practice-report.js';document.head.append(report);
  }, {once:true});
 })();
