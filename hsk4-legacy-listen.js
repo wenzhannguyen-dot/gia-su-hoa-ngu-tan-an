@@ -19,17 +19,24 @@
  }
  function monitor(){
   if(!playing||!audio)return;
-  if(audio.ended||(!audio.seeking&&audio.currentTime>=playing.end-.04)){stopClip('Đã hết đoạn.');return}
+  if(audio.ended||(!audio.seeking&&audio.currentTime>=playing.end)){stopClip('Đã hết đoạn.');return}
   if(frame)cancelAnimationFrame(frame);
   if(!audio.paused)frame=requestAnimationFrame(monitor);
  }
+ // Playback-only boundaries; original MP3 and exam timing are unchanged.
+ const cleanBoundaries={"H4GS07":{"2":43.45,"4":72.423,"11":229.955,"13":279.4,"14":304.37,"16":394.827,"18":475.003},"H4GS08":{"5":97.982,"9":202.303,"12":276.009,"15":388.295,"17":451.383},"H4GS09":{"5":89.314,"6":110.321,"8":164.475,"15":363.871,"18":447.299},"H4GS10":{"1":27.68,"4":112.08,"6":161.387,"7":190.222,"11":328.419,"12":364.804,"18":614.124},"H4GS11":{"1":27.678,"2":44.942,"4":84.259,"5":103.466,"6":118.405,"7":138.3,"8":178.995,"9":213.423,"11":266.851,"12":295.005,"13":320.1,"14":348.482,"16":436.231,"17":462.015,"18":489.891},"H4GS12":{"5":101.802,"9":200.999,"14":351.73,"18":516.615},"H4GS13":{"5":85.826,"6":99.717,"8":156.005,"11":235.087},"H4GS14":{"1":27.678,"2":40.586,"3":52.807,"5":88.53,"7":118.256,"18":453.355},"H4GS15":{"2":43.534,"3":59.563,"4":71.505,"5":88.822,"7":121.188,"8":161.828,"11":245.647,"12":270.081,"15":386.855,"18":470.723}};
  function currentClip(n,a,b,active){
   if(active||n<1||n>32||typeof HSK4App!=='object')return null;
   const timeline=HSK4App.listeningTimeline, file=HSK4App.audioPlan?.source?.src;
   if(file!==exam+'.mp3'||!Array.isArray(timeline))return null;
   const group=timeline.filter(s=>s.type==='question'&&s.q>=a&&s.q<=b);
   if(!group.length||!group.some(s=>s.q===n))return null;
-  const start=Math.min(...group.map(s=>s.start)),end=Math.max(...group.map(s=>s.end));
+  const mappedStart=Math.min(...group.map(s=>s.start)),mappedEnd=Math.max(...group.map(s=>s.end));
+  const fixes=cleanBoundaries[exam];
+  const next=timeline.filter(s=>s.type==='question'&&s.q===b+1);
+  const nextStart=next.length?Math.min(...next.map(s=>s.start)):null;
+  const start=fixes?.[a]??mappedStart;
+  const end=(nextStart!==null&&Math.abs(nextStart-mappedEnd)<.09&&Number.isFinite(fixes?.[b+1]))?fixes[b+1]:mappedEnd;
   return start>=0&&end>start?{file,start,end,a,b}:null;
  }
  function playClip(){

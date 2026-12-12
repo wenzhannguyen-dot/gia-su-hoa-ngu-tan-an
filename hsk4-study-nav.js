@@ -12,17 +12,24 @@
  }
  function monitor(){
   if(!playing||!audio)return;
-  if(audio.ended||(!audio.seeking&&audio.currentTime>=playing.end-.04)){stopClip('Đã hết đoạn.');return}
+  if(audio.ended||(!audio.seeking&&audio.currentTime>=playing.end)){stopClip('Đã hết đoạn.');return}
   if(frame)cancelAnimationFrame(frame);
   if(!audio.paused)frame=requestAnimationFrame(monitor);
  }
+ // Playback-only boundaries; original MP3 and exam timing are unchanged.
+ const cleanBoundaries={"H4GS01":{"2":117.615,"3":150.49,"4":183.79,"5":220.8,"6":250.96,"7":285.9,"10":452.74,"12":553.21,"13":602.45,"16":769.82,"17":809.17,"18":845.01,"19":881.18,"20":973.6,"22":1037.62,"24":1103.0},"H4GS02":{"2":115.52,"3":148.01,"4":180.47,"5":214.18,"6":250.03,"7":285.44,"10":457.37,"12":544.6,"14":625.235,"15":709.17,"16":752.44,"18":823.58,"19":859.72,"26":1176.63},"H4GS03":{"2":22.33,"3":35.38,"4":53.43,"5":70.28,"6":84.14,"7":99.71,"8":117.08,"9":132.41,"10":147.72,"11":164.5,"14":210.72,"30":491.68},"H4GS04":{"2":21.43,"3":35.69,"5":65.16,"6":81.1,"7":95.53,"8":109.98,"9":124.45,"10":140.98,"11":156.15,"13":187.79,"14":201.75},"H4GS05":{"2":30.21,"3":45.86,"5":85.54,"6":103.03,"7":120.58,"8":137.58,"9":155.54,"11":189.46,"12":204.47,"13":220.54,"14":236.06,"15":248.1},"H4GS06":{"2":24.04,"3":42.04,"4":59.1,"5":74.13,"6":90.52,"7":107.17,"8":123.29,"9":142.31,"10":160.79,"11":178.16,"12":195.71,"13":215.02,"14":231.5}};
  function currentClip(n,a,b,active){
   if(active||n<1||n>32||typeof HSK4App!=='object')return null;
   const timeline=HSK4App.listeningTimeline, file=HSK4App.audioPlan?.source?.src;
   if(file!==D.exam+'.mp3'||!Array.isArray(timeline))return null;
   const group=timeline.filter(s=>s.type==='question'&&s.q>=a&&s.q<=b);
   if(!group.length||!group.some(s=>s.q===n))return null;
-  const start=Math.min(...group.map(s=>s.start)),end=Math.max(...group.map(s=>s.end));
+  const mappedStart=Math.min(...group.map(s=>s.start)),mappedEnd=Math.max(...group.map(s=>s.end));
+  const fixes=cleanBoundaries[D.exam];
+  const next=timeline.filter(s=>s.type==='question'&&s.q===b+1);
+  const nextStart=next.length?Math.min(...next.map(s=>s.start)):null;
+  const start=fixes?.[a]??mappedStart;
+  const end=(nextStart!==null&&Math.abs(nextStart-mappedEnd)<.09&&Number.isFinite(fixes?.[b+1]))?fixes[b+1]:mappedEnd;
   return start>=0&&end>start?{file,start,end,a,b}:null;
  }
  function playClip(){
