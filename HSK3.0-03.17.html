@@ -2052,29 +2052,22 @@ function h3s(q,ans){let ok=true,empty=false;ans.forEach((a,j)=>{const v=document
 
 <!-- hsk-hanzi-passage-toggle -->
 <style id="hsk-hanzi-passage-style">
-#text .hsk-hanzi-toolbar {display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:2px 0}
-#text .hsk-hanzi-toggle {cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;min-height:36px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--card-bg,#fff);color:var(--text,#334155);font:inherit;font-size:14px;white-space:nowrap}
-#text .hsk-hanzi-toggle[aria-pressed="true"] {background:#e0f2fe;color:#075985;border-color:#7dd3fc}
-#text .hsk-hanzi-toggle:focus-visible {outline:2px solid #0284c7;outline-offset:2px}
 #text.hsk-hanzi-hidden .hsk-hanzi-mask {display:none!important}
-@media(max-width:600px){#text .hsk-hanzi-toolbar {justify-content:flex-start}}
 </style>
 <script id="hsk-hanzi-passage-script">
 (()=>{
   'use strict';
   function init(){
     const section=document.getElementById('text');
-    if(!section||section.querySelector('#btn-hanzi-text'))return;
-    const toolbar=document.createElement('div');
-    toolbar.className='hsk-hanzi-toolbar';
+    if(!section||document.getElementById('btn-hanzi-text'))return;
+    const anchor=document.querySelector('#btn-vietnamese')||document.querySelector('button[onclick^="toggleVietnamese("]');
+    if(!anchor)return;
     const button=document.createElement('button');
     button.id='btn-hanzi-text';button.type='button';button.className='tool-btn hsk-hanzi-toggle';
     button.setAttribute('aria-controls','text');button.setAttribute('aria-pressed','false');
     const icon=document.createElement('i');icon.className='bi bi-eye-slash';icon.setAttribute('aria-hidden','true');
-    const label=document.createElement('span');label.textContent='Ẩn chữ Hán';button.append(icon,label);toolbar.append(button);
-    const container=section.querySelector('.text-container')||section;
-    const tabs=container.querySelector('.text-tabs');
-    if(tabs&&tabs.parentNode===container)container.insertBefore(toolbar,tabs);else container.prepend(toolbar);
+    const label=document.createElement('span');label.textContent='Ẩn chữ Hán';button.append(icon,label);
+    anchor.insertAdjacentElement('afterend',button);
     const han=/[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/u;
     const runs=/(?:[（(]\s*)?[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]+(?:\s*[）)])?/gu;
     const protectedClasses='.pinyin-text,.dialogue-pinyin,.prose-pinyin,.pinyin-line,.vietnamese-text,.dialogue-vietnamese,.prose-vietnamese,.vi-line,.h3-evi';
