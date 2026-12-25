@@ -2067,5 +2067,74 @@ function h3r(id,ok,msg){const r=document.getElementById(id);r.className='h3-res 
 function h3c(q,ans){const s=document.querySelector('input[name="'+q+'"]:checked');if(!s){h3r(q+'-r',false,'Vui lòng chọn một đáp án!');return;}const ok=s.value===ans;h3r(q+'-r',ok,ok?'✓ Chính xác!':'✗ Chưa đúng. Đáp án: '+(ans==='T'?'Đúng':ans==='F'?'Sai':ans));}
 function h3s(q,ans){let ok=true,empty=false;ans.forEach((a,j)=>{const v=document.getElementById(q+'-'+j).value;if(!v)empty=true;if(v!==a)ok=false;});if(empty){h3r(q+'-r',false,'Vui lòng chọn đáp án!');return;}h3r(q+'-r',ok,ok?'✓ Chính xác!':'✗ Chưa đúng. Đáp án: '+ans.join(', '));}
 </script><script defer src="./hsk-sidebar-toggle.js"></script>
+
+<!-- hsk-hanzi-passage-toggle -->
+<style id="hsk-hanzi-passage-style">
+#text .hsk-hanzi-toolbar {display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:2px 0}
+#text .hsk-hanzi-toggle {cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;min-height:36px;border:1px solid var(--border,#cbd5e1);border-radius:7px;background:var(--card-bg,#fff);color:var(--text,#334155);font:inherit;font-size:14px;white-space:nowrap}
+#text .hsk-hanzi-toggle[aria-pressed="true"] {background:#e0f2fe;color:#075985;border-color:#7dd3fc}
+#text .hsk-hanzi-toggle:focus-visible {outline:2px solid #0284c7;outline-offset:2px}
+#text.hsk-hanzi-hidden .hsk-hanzi-mask {display:none!important}
+@media(max-width:600px){#text .hsk-hanzi-toolbar {justify-content:flex-start}}
+</style>
+<script id="hsk-hanzi-passage-script">
+(()=>{
+  'use strict';
+  function init(){
+    const section=document.getElementById('text');
+    if(!section||section.querySelector('#btn-hanzi-text'))return;
+    const toolbar=document.createElement('div');
+    toolbar.className='hsk-hanzi-toolbar';
+    const button=document.createElement('button');
+    button.id='btn-hanzi-text';button.type='button';button.className='tool-btn hsk-hanzi-toggle';
+    button.setAttribute('aria-controls','text');button.setAttribute('aria-pressed','false');
+    const icon=document.createElement('i');icon.className='bi bi-eye-slash';icon.setAttribute('aria-hidden','true');
+    const label=document.createElement('span');label.textContent='Ẩn chữ Hán';button.append(icon,label);toolbar.append(button);
+    const container=section.querySelector('.text-container')||section;
+    const tabs=container.querySelector('.text-tabs');
+    if(tabs&&tabs.parentNode===container)container.insertBefore(toolbar,tabs);else container.prepend(toolbar);
+    const han=/[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]/u;
+    const runs=/(?:[（(]\s*)?[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{2fa1f}]+(?:\s*[）)])?/gu;
+    const protectedClasses='.pinyin-text,.dialogue-pinyin,.prose-pinyin,.pinyin-line,.vietnamese-text,.dialogue-vietnamese,.prose-vietnamese,.vi-line,.h3-evi';
+    const questionClasses='.question-container,.question-text,.question-chinese,.dialogue-question,.text-question,.fill-sentence,.radio-choice,.hsk-radio-question-line,.answer-options,.exercise-container,.section-header-exercise';
+    function wrap(text){const span=document.createElement('span');span.className='hsk-hanzi-mask';span.textContent=text;return span;}
+    function maskText(el,whole){
+      if(el.closest(questionClasses))return;
+      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode(node){
+        const parent=node.parentElement;
+        if(!parent||!han.test(node.nodeValue)||parent.closest('.hsk-hanzi-mask,script,style,button:not(.sent):not(.clk-line)'))return NodeFilter.FILTER_REJECT;
+        if(parent.closest(questionClasses))return NodeFilter.FILTER_REJECT;
+        if(whole&&parent.closest(protectedClasses))return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }});
+      const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+      for(const node of nodes){
+        const value=node.nodeValue;
+        if(whole){node.replaceWith(wrap(value));continue;}
+        const fragment=document.createDocumentFragment();runs.lastIndex=0;let start=0,m;
+        while((m=runs.exec(value))!==null){if(m.index>start)fragment.append(document.createTextNode(value.slice(start,m.index)));fragment.append(wrap(m[0]));start=m.index+m[0].length;}
+        if(start<value.length)fragment.append(document.createTextNode(value.slice(start)));node.replaceWith(fragment);
+      }
+    }
+    function prepare(){
+      const primary=section.querySelectorAll('.dialogue-chinese,.prose-chinese,.h3-ezh,.prose-box .chinese-text,.dialogue-content .chinese-text');
+      primary.forEach(el=>maskText(el,true));
+      // Speaker names and any Han characters embedded in the translation are masked independently.
+      // Pinyin and non-Han Vietnamese remain unchanged; questions and answer choices stay visible.
+      section.querySelectorAll('.dialogue-speaker,.dialogue-line .dialogue-vietnamese,.prose-box .prose-vietnamese,.prose-box .vi-line,.h3-evi').forEach(el=>maskText(el,false));
+    }
+    button.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      const hide=!section.classList.contains('hsk-hanzi-hidden');
+      if(hide)prepare();
+      section.classList.toggle('hsk-hanzi-hidden',hide);
+      button.setAttribute('aria-pressed',String(hide));button.classList.toggle('active-toggle',hide);
+      icon.className=hide?'bi bi-eye':'bi bi-eye-slash';label.textContent=hide?'Hiện chữ Hán':'Ẩn chữ Hán';
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+<!-- /hsk-hanzi-passage-toggle -->
 </body>
 </html>
